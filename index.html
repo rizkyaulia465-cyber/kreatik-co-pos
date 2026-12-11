@@ -933,126 +933,206 @@
       window.print();
     });
 
-    async function imgToDataUrlSafe(imgEl) {
-      if (!imgEl || !imgEl.src) return '';
-      if (imgEl.src.startsWith('data:')) return imgEl.src;
-      try {
-        const res = await fetch(imgEl.src, { mode: 'cors', cache: 'no-store' });
-        if (!res.ok) return imgEl.src;
-        const blob = await res.blob();
-        return await new Promise((resolve) => {
-          const fr = new FileReader();
-          fr.onload = () => resolve(String(fr.result || ''));
-          fr.onerror = () => resolve(imgEl.src);
-          fr.readAsDataURL(blob);
-        });
-      } catch {
-        return imgEl.src;
+    function loadImageForCanvas(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function wrapTextCanvas(ctx, text, maxWidth) {
+      const words = String(text || '').split(/\s+/);
+      const lines = [];
+      let line = '';
+      for (const w of words) {
+        const test = line ? line + ' ' + w : w;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = w;
+        } else {
+          line = test;
+        }
       }
+      if (line) lines.push(line);
+      return lines;
     }
 
     async function downloadNotaJpg() {
       updateNotaStamp();
-      const notaEl = document.getElementById('notaPreview');
-      if (!notaEl) return;
+      const W = 788;
+      const pad = 32;
+      const contentW = W - pad * 2;
 
-      const clone = notaEl.cloneNode(true);
-      clone.querySelectorAll('.profit-kpi, .no-print').forEach(n => n.remove());
+      const itemRows = cart.map(c => ({
+        name: c.name,
+        qty: c.qty,
+        sub: fmtRp(c.qty * c.price)
+      }));
 
-      const origQris = document.getElementById('qrisImg');
-      const cloneQris = clone.querySelector('#qrisImg');
-      if (origQris && cloneQris) {
-        const safeUrl = await imgToDataUrlSafe(origQris);
-        if (safeUrl) cloneQris.src = safeUrl;
+      const tempCanvas = document.createElement('canvas');
+      const tctx = tempCanvas.getContext('2d');
+      tctx.font = '600 22px system-ui, -apple-system, sans-serif';
+      let tableH = 44;
+      for (const r of itemRows) {
+        const lines = wrapTextCanvas(tctx, r.name, contentW - 230);
+        tableH += Math.max(1, lines.length) * 28 + 14;
+      }
+      if (!itemRows.length) tableH += 44;
+
+      const H = 190 + tableH + 340;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#240054';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(10, 10, W - 20, H - 20);
+
+      ctx.fillStyle = '#240054';
+      ctx.fillRect(pad, pad, contentW, 110);
+      ctx.fillStyle = '#EFFF00';
+      ctx.fillRect(pad, pad + 102, contentW, 8);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 34px system-ui, -apple-system, sans-serif';
+      ctx.fillText('kreatik.co', pad + 20, pad + 48);
+      ctx.font = '500 18px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = '#e7def7';
+      ctx.fillText('Percetakan • Undangan Digital • Desain', pad + 20, pad + 80);
+
+      const stampText = document.getElementById('notaStamp')?.textContent || 'NOTA';
+      ctx.font = '800 16px system-ui, -apple-system, sans-serif';
+      const badgeW = ctx.measureText(stampText).width + 28;
+      ctx.fillStyle = '#EFFF00';
+      ctx.fillRect(W - pad - badgeW - 14, pad + 24, badgeW, 34);
+      ctx.fillStyle = '#240054';
+      ctx.fillText(stampText, W - pad - badgeW, pad + 47);
+
+      let y = pad + 134;
+      ctx.fillStyle = '#f7f3fc';
+      ctx.fillRect(pad, y, contentW, 52);
+      ctx.fillStyle = '#240054';
+      ctx.fillRect(pad, y, 8, 52);
+      ctx.font = '600 20px system-ui, -apple-system, sans-serif';
+      const custInfo = document.getElementById('notaCustInfo')?.textContent || 'Pelanggan: Umum';
+      ctx.fillText(custInfo, pad + 20, y + 33);
+
+      y += 72;
+      ctx.fillStyle = '#ede4fa';
+      ctx.fillRect(pad, y, contentW, 40);
+      ctx.fillStyle = '#240054';
+      ctx.font = '700 20px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Item', pad + 12, y + 27);
+      ctx.fillText('Qty', pad + contentW - 220, y + 27);
+      ctx.textAlign = 'right';
+      ctx.fillText('Subtotal', pad + contentW - 12, y + 27);
+      ctx.textAlign = 'left';
+
+      y += 46;
+      ctx.font = '500 21px system-ui, -apple-system, sans-serif';
+      if (!itemRows.length) {
+        ctx.fillStyle = '#665b78';
+        ctx.fillText('Belum ada item di nota.', pad + 12, y + 28);
+        y += 48;
+      } else {
+        for (const r of itemRows) {
+          const lines = wrapTextCanvas(ctx, r.name, contentW - 245);
+          ctx.fillStyle = '#1b1128';
+          lines.forEach((ln, idx) => ctx.fillText(ln, pad + 12, y + 24 + idx * 28));
+          ctx.fillText(String(r.qty), pad + contentW - 220, y + 24);
+          ctx.textAlign = 'right';
+          ctx.fillText(r.sub, pad + contentW - 12, y + 24);
+          ctx.textAlign = 'left';
+          const rowH = lines.length * 28 + 14;
+          ctx.strokeStyle = '#d6cce8';
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.moveTo(pad, y + rowH);
+          ctx.lineTo(pad + contentW, y + rowH);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          y += rowH + 6;
+        }
       }
 
-      const thanks = clone.querySelector('.nota-thanks');
-      if (thanks) thanks.style.display = 'block';
+      y += 12;
+      ctx.fillStyle = '#1d0044';
+      ctx.fillRect(pad, y, contentW, 92);
+      ctx.fillStyle = '#ff6b00';
+      ctx.fillRect(pad, y, 10, 92);
+      ctx.fillStyle = '#ffe7c2';
+      ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Total Tagihan', pad + 24, y + 32);
+      ctx.fillStyle = '#EFFF00';
+      ctx.font = '800 34px system-ui, -apple-system, sans-serif';
+      ctx.fillText(document.getElementById('notaTotal')?.textContent || 'Rp 0', pad + 24, y + 74);
 
-      const widthPx = 396;
-      const rect = notaEl.getBoundingClientRect();
-      const heightPx = Math.max(560, Math.ceil((rect.height || 580) * (widthPx / Math.max(1, rect.width || 396))));
-      const scale = 2.5;
+      y += 116;
+      ctx.strokeStyle = '#240054';
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(pad, y);
+      ctx.lineTo(pad + contentW, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-      const wrapperStyle = `
-        <style>
-          * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-          .card { background:#fff; border:2px solid #240054; border-radius:12px; padding:12px; width:${widthPx}px; color:#1b1128; }
-          .nota-banner { background:#240054; color:#fff; border-radius:9px; padding:10px 12px; border-bottom:3px solid #EFFF00; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px; }
-          .nota-banner .title { font-weight:800; font-size:16px; }
-          .nota-banner .sub { font-size:11px; color:#e7def7; }
-          .nota-tag { background:#EFFF00; color:#240054; font-size:10px; font-weight:800; padding:3px 8px; border-radius:999px; white-space:nowrap; }
-          .nota-meta { background:#f7f3fc; border-left:4px solid #240054; border-radius:7px; padding:7px 9px; margin-bottom:8px; font-size:12px; }
-          table { width:100%; border-collapse:collapse; font-size:12px; }
-          th { background:#ede4fa; color:#240054; padding:6px 5px; text-align:left; }
-          td { padding:6px 5px; border-bottom:1px dashed #d6cce8; }
-          .num { text-align:right; font-variant-numeric:tabular-nums; }
-          .kpi-grid { margin-top:10px; margin-bottom:10px; }
-          .kpi.total-bill { background:#1d0044; color:#fff; border-radius:9px; padding:9px 11px; border-left:5px solid #ff6b00; }
-          .kpi.total-bill small { display:block; color:#ffe7c2; font-size:11px; }
-          .kpi.total-bill strong { color:#EFFF00; font-size:18px; font-variant-numeric:tabular-nums; }
-          .pay-box { display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px dashed #240054; padding-top:8px; }
-          .badge { display:inline-block; background:#efe6ff; color:#240054; font-size:10px; font-weight:700; padding:2px 7px; border-radius:999px; }
-          .muted { color:#665b78; font-size:11px; }
-          .qris-frame { width:112px; border:1.5px solid #240054; border-radius:8px; padding:4px; background:#fff; text-align:center; }
-          .qris-frame img { width:100%; height:auto; display:block; border-radius:4px; }
-          .qris-frame .muted { font-size:8.5px; line-height:1.2; margin-top:4px; }
-          .nota-thanks { display:block; text-align:center; font-weight:700; color:#240054; font-size:11.5px; margin-top:8px; padding-top:6px; border-top:1px dashed #c8bce0; }
-        </style>
-      `;
+      y += 20;
+      ctx.fillStyle = '#efe6ff';
+      ctx.fillRect(pad, y, 150, 30);
+      ctx.fillStyle = '#240054';
+      ctx.font = '700 16px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Transfer Bank', pad + 14, y + 21);
 
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="${widthPx}" height="${heightPx}">
-          <foreignObject width="100%" height="100%">
-            <div xmlns="http://www.w3.org/1999/xhtml">
-              ${wrapperStyle}
-              ${clone.outerHTML}
-            </div>
-          </foreignObject>
-        </svg>
-      `;
+      ctx.font = '800 24px system-ui, -apple-system, sans-serif';
+      ctx.fillText('BCA — 7815679440', pad, y + 66);
+      ctx.fillStyle = '#665b78';
+      ctx.font = '500 19px system-ui, -apple-system, sans-serif';
+      ctx.fillText('a.n. Rizky Aulia Rahmah', pad, y + 98);
 
-      const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-      const svgUrl = URL.createObjectURL(svgBlob);
+      const qrisSrc = state.qrisDataUrl || QRIS_REPO_PATH;
+      let qrisImg = await loadImageForCanvas(qrisSrc);
+      if (!qrisImg) qrisImg = await loadImageForCanvas(DEFAULT_QRIS_SVG);
 
-      try {
-        const img = new Image();
-        img.decoding = 'async';
-        await new Promise((resolve, reject) => {
-          img.onload = resolve;
-          img.onerror = reject;
-          img.src = svgUrl;
-        });
+      const qBox = 185;
+      const qx = W - pad - qBox;
+      ctx.strokeStyle = '#240054';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(qx, y, qBox, qBox);
+      if (qrisImg) ctx.drawImage(qrisImg, qx + 8, y + 8, qBox - 16, qBox - 16);
 
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(widthPx * scale);
-        canvas.height = Math.round(heightPx * scale);
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#665b78';
+      ctx.font = '600 15px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('NMID: ID1026582643338', qx + qBox / 2, y + qBox + 24);
+      ctx.textAlign = 'left';
 
-        const jpgUrl = canvas.toDataURL('image/jpeg', 0.92);
-        const now = new Date();
-        const stamp = [
-          now.getFullYear(),
-          String(now.getMonth() + 1).padStart(2, '0'),
-          String(now.getDate()).padStart(2, '0')
-        ].join('') + '-' + [
-          String(now.getHours()).padStart(2, '0'),
-          String(now.getMinutes()).padStart(2, '0')
-        ].join('');
+      ctx.fillStyle = '#240054';
+      ctx.font = '700 21px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Terima kasih sudah order di Kreatik.co', W / 2, H - 36);
+      ctx.textAlign = 'left';
 
-        const toko = (storeInput.value || 'kreatik-co').trim();
-        const a = document.createElement('a');
-        a.href = jpgUrl;
-        a.download = `nota-${toko}-${stamp}.jpg`;
-        a.click();
-      } catch {
-        alert('Gagal render JPG otomatis di browser ini. Pakai "Cetak / Simpan PDF (1/4 Folio)" ya.');
-      } finally {
-        URL.revokeObjectURL(svgUrl);
-      }
+      const jpgUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const now = new Date();
+      const stamp = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0')
+      ].join('') + '-' + [
+        String(now.getHours()).padStart(2, '0'),
+        String(now.getMinutes()).padStart(2, '0')
+      ].join('');
+      const toko = (storeInput.value || 'kreatik-co').trim();
+      const a = document.createElement('a');
+      a.href = jpgUrl;
+      a.download = `nota-${toko}-${stamp}.jpg`;
+      a.click();
     }
 
     document.getElementById('downloadJpgBtn').addEventListener('click', downloadNotaJpg);
