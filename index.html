@@ -521,4 +521,474 @@
             transactions: Array.isArray(json.data.transactions) ? json.data.transactions : [],
             qrisDataUrl: typeof json.data.qrisDataUrl === 'string' ? json.data.qrisDataUrl : state.qrisDataUrl
           };
-          localStorage.setItem(storageKey(), JSON.stringify
+          localStorage.setItem(storageKey(), JSON.stringify(state));
+          renderAll();
+          isPulling = false;
+          setSyncStatus('Sync: OK');
+        } else {
+          setSyncStatus(json.error ? 'Sync: error' : 'Sync: kosong');
+        }
+      } catch {
+        setSyncStatus('Sync: offline');
+      }
+    }
+
+    function saveState() {
+      touchState_();
+      localStorage.setItem(storageKey(), JSON.stringify(state));
+      renderAll();
+      pushToCloudNow();
+    }
+
+    const fmtRp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    const qrisImgEl = document.getElementById('qrisImg');
+    qrisImgEl.addEventListener('error', () => {
+      if (qrisImgEl.src !== DEFAULT_QRIS_SVG) qrisImgEl.src = DEFAULT_QRIS_SVG;
+    });
+
+    function syncQrisImage() {
+      qrisImgEl.src = state.qrisDataUrl || QRIS_REPO_PATH;
+    }
+
+    document.querySelectorAll('#tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        document.querySelectorAll('main > section').forEach(sec => {
+          sec.classList.toggle('hidden', sec.id !== 'tab-' + target);
+        });
+      });
+    });
+
+    function syncCatFormMode() {
+      const banner = document.getElementById('catModeBanner');
+      const saveBtn = document.getElementById('saveCatBtn');
+      const cancelBtn = document.getElementById('cancelEditCatBtn');
+      if (editingCatId) {
+        banner.innerHTML = 'Mode: <strong>Edit Produk</strong>';
+        saveBtn.textContent = 'Simpan Perubahan';
+        cancelBtn.classList.remove('hidden');
+      } else {
+        banner.innerHTML = 'Mode: <strong>Tambah Produk Baru</strong>';
+        saveBtn.textContent = '+ Tambah Produk';
+        cancelBtn.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('saveCatBtn').addEventListener('click', () => {
+      const name = document.getElementById('catName').value.trim();
+      const category = document.getElementById('catCategory').value.trim() || 'Umum';
+      const hpp = Number(document.getElementById('catHpp').value || 0);
+      const price = Number(document.getElementById('catPrice').value || 0);
+      if (!name) return alert('Nama produk wajib diisi.');
+      if (editingCatId) {
+        const item = state.catalog.find(c => c.id === editingCatId);
+        if (item) Object.assign(item, { name, category, hpp, price });
+        editingCatId = null;
+      } else {
+        state.catalog.push({ id: 'c_' + Date.now(), name, category, hpp, price });
+      }
+      document.getElementById('catName').value = '';
+      document.getElementById('catCategory').value = '';
+      document.getElementById('catHpp').value = '';
+      document.getElementById('catPrice').value = '';
+      syncCatFormMode();
+      saveState();
+    });
+
+    document.getElementById('cancelEditCatBtn').addEventListener('click', () => {
+      editingCatId = null;
+      document.getElementById('catName').value = '';
+      document.getElementById('catCategory').value = '';
+      document.getElementById('catHpp').value = '';
+      document.getElementById('catPrice').value = '';
+      syncCatFormMode();
+    });
+
+    function editCatalog(id) {
+      const c = state.catalog.find(x => x.id === id);
+      if (!c) return;
+      editingCatId = id;
+      document.getElementById('catName').value = c.name;
+      document.getElementById('catCategory').value = c.category;
+      document.getElementById('catHpp').value = c.hpp;
+      document.getElementById('catPrice').value = c.price;
+      syncCatFormMode();
+      document.querySelector('#tabs button[data-tab="catalog"]').click();
+    }
+
+    function deleteCatalog(id) {
+      const c = state.catalog.find(x => x.id === id);
+      if (!c || !confirm(`Hapus produk "${c.name}"?`)) return;
+      if (editingCatId === id) { editingCatId = null; syncCatFormMode(); }
+      state.catalog = state.catalog.filter(x => x.id !== id);
+      saveState();
+    }
+
+    function addCatalogDirectToNota(id, qty = 1) {
+      const c = state.catalog.find(x => x.id === id);
+      if (!c) return;
+      cart.push({ id: 'k_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: c.name, qty: Math.max(1, Number(qty || 1)), hpp: c.hpp, price: c.price });
+      renderCart();
+      document.querySelector('#tabs button[data-tab="pos"]').click();
+    }
+
+    document.getElementById('catSearch').addEventListener('input', renderCatalog);
+
+    function updateMatPreview() {
+      const packPrice = Number(document.getElementById('matPackPrice').value || 0);
+      const packQty = Math.max(0.01, Number(document.getElementById('matPackQty').value || 1));
+      const unit = (document.getElementById('matUnit').value || 'unit').trim() || 'unit';
+      document.getElementById('matUnitPreview').textContent = `${fmtRp(Math.round(packPrice / packQty))} / ${unit}`;
+    }
+    ['matPackPrice', 'matPackQty', 'matUnit'].forEach(id => document.getElementById(id).addEventListener('input', updateMatPreview));
+
+    function syncMatFormMode() {
+      const banner = document.getElementById('matModeBanner');
+      const saveBtn = document.getElementById('saveMatBtn');
+      const cancelBtn = document.getElementById('cancelEditMatBtn');
+      if (editingMatId) {
+        banner.innerHTML = 'Mode: <strong>Edit Bahan</strong>';
+        saveBtn.textContent = 'Simpan Perubahan';
+        cancelBtn.classList.remove('hidden');
+      } else {
+        banner.innerHTML = 'Mode: <strong>Tambah Bahan Baru</strong>';
+        saveBtn.textContent = '+ Tambah Bahan';
+        cancelBtn.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('saveMatBtn').addEventListener('click', () => {
+      const name = document.getElementById('matName').value.trim();
+      const unit = document.getElementById('matUnit').value.trim() || 'lembar';
+      const packPrice = Number(document.getElementById('matPackPrice').value || 0);
+      const packQty = Math.max(0.01, Number(document.getElementById('matPackQty').value || 1));
+      if (!name) return alert('Nama bahan wajib diisi.');
+      if (editingMatId) {
+        const item = state.materials.find(m => m.id === editingMatId);
+        if (item) Object.assign(item, { name, unit, packPrice, packQty });
+        editingMatId = null;
+      } else {
+        state.materials.push({ id: 'm_' + Date.now(), name, unit, packPrice, packQty });
+      }
+      document.getElementById('matName').value = '';
+      document.getElementById('matUnit').value = '';
+      document.getElementById('matPackPrice').value = '';
+      document.getElementById('matPackQty').value = '1';
+      updateMatPreview();
+      syncMatFormMode();
+      saveState();
+    });
+
+    document.getElementById('cancelEditMatBtn').addEventListener('click', () => {
+      editingMatId = null;
+      document.getElementById('matName').value = '';
+      document.getElementById('matUnit').value = '';
+      document.getElementById('matPackPrice').value = '';
+      document.getElementById('matPackQty').value = '1';
+      updateMatPreview();
+      syncMatFormMode();
+    });
+
+    function editMaterial(id) {
+      const m = state.materials.find(x => x.id === id);
+      if (!m) return;
+      editingMatId = id;
+      document.getElementById('matName').value = m.name;
+      document.getElementById('matUnit').value = m.unit;
+      document.getElementById('matPackPrice').value = m.packPrice;
+      document.getElementById('matPackQty').value = m.packQty;
+      updateMatPreview();
+      syncMatFormMode();
+      document.querySelector('#tabs button[data-tab="master"]').click();
+    }
+
+    function deleteMaterial(id) {
+      const m = state.materials.find(x => x.id === id);
+      if (!m || !confirm(`Hapus bahan "${m.name}"?`)) return;
+      if (editingMatId === id) { editingMatId = null; syncMatFormMode(); }
+      state.materials = state.materials.filter(x => x.id !== id);
+      saveState();
+    }
+
+    document.getElementById('matSearch').addEventListener('input', renderMaterials);
+
+    document.getElementById('addCatalogToCartBtn').addEventListener('click', () => {
+      const id = document.getElementById('posCatalogSelect').value;
+      const qty = Math.max(1, Number(document.getElementById('posCatalogQty').value || 1));
+      if (!id) return alert('Pilih produk katalog dulu.');
+      addCatalogDirectToNota(id, qty);
+    });
+
+    document.getElementById('addManualToCartBtn').addEventListener('click', () => {
+      const name = document.getElementById('posName').value.trim();
+      const qty = Math.max(1, Number(document.getElementById('posQty').value || 1));
+      const hpp = Number(document.getElementById('posHpp').value || 0);
+      const price = Number(document.getElementById('posPrice').value || 0);
+      if (!name) return alert('Isi nama item manual dulu.');
+      cart.push({ id: 'man_' + Date.now(), name, qty, hpp, price });
+      document.getElementById('posName').value = '';
+      document.getElementById('posQty').value = '1';
+      document.getElementById('posHpp').value = '';
+      document.getElementById('posPrice').value = '';
+      renderCart();
+    });
+
+    document.getElementById('custName').addEventListener('input', renderCart);
+    document.getElementById('custWa').addEventListener('input', renderCart);
+
+    function renderCart() {
+      const body = document.getElementById('cartBody');
+      const notaBody = document.getElementById('notaBody');
+      body.innerHTML = '';
+      notaBody.innerHTML = '';
+      let total = 0, profit = 0;
+      cart.forEach((c, i) => {
+        const sub = c.qty * c.price;
+        total += sub;
+        profit += (c.price - c.hpp) * c.qty;
+        body.innerHTML += `<tr><td>${escapeHtml(c.name)}</td><td>${c.qty}</td><td>${fmtRp(sub)}</td><td>${fmtRp(sub)}</td><td><button class="danger" onclick="removeCart(${i})">x</button></td></tr>`;
+        notaBody.innerHTML += `<tr><td>${escapeHtml(c.name)}</td><td>${c.qty}</td><td>${fmtRp(sub)}</td></tr>`;
+      });
+      const cust = document.getElementById('custName').value.trim() || 'Umum';
+      const wa = document.getElementById('custWa').value.trim();
+      document.getElementById('notaCustInfo').textContent = `Pelanggan: ${cust}${wa ? ' • WA: ' + wa : ''}`;
+      document.getElementById('notaTotal').textContent = fmtRp(total);
+      document.getElementById('notaProfit').textContent = fmtRp(profit);
+    }
+
+    function removeCart(i) { cart.splice(i, 1); renderCart(); }
+    document.getElementById('clearCartBtn').addEventListener('click', () => { cart = []; renderCart(); });
+    document.getElementById('printNotaBtn').addEventListener('click', () => window.print());
+
+    document.getElementById('saveOrderBtn').addEventListener('click', () => {
+      if (!cart.length) return alert('Keranjang nota masih kosong.');
+      const total = cart.reduce((s, c) => s + c.qty * c.price, 0);
+      const cust = document.getElementById('custName').value.trim() || 'Umum';
+      const method = document.getElementById('payMethod').value;
+      const account = method === 'Cash' ? 'Cash' : 'BCA';
+      state.transactions.push({
+        id: 't_' + Date.now(),
+        year: Number(yearSelect.value),
+        date: new Date().toISOString().slice(0, 10),
+        type: 'in',
+        account,
+        desc: `POS (${method}) - ${cust}`,
+        amount: total
+      });
+      cart = [];
+      renderCart();
+      saveState();
+      alert('Transaksi tersimpan ke Keuangan.');
+    });
+
+    function calcHpp() {
+      const m = state.materials.find(x => x.id === document.getElementById('hppMaterial').value);
+      const usage = Number(document.getElementById('hppUsage').value || 0);
+      const labor = Number(document.getElementById('hppLabor').value || 0);
+      const margin = Number(document.getElementById('hppMargin').value || 0);
+      const hpp = (m ? unitCost(m) * usage : 0) + labor;
+      const sell = hpp * (1 + margin / 100);
+      document.getElementById('hppResult').textContent = fmtRp(Math.round(hpp));
+      document.getElementById('hppSellResult').textContent = fmtRp(Math.round(sell));
+      return { hpp: Math.round(hpp), sell: Math.round(sell) };
+    }
+    ['hppMaterial', 'hppUsage', 'hppLabor', 'hppMargin'].forEach(id => document.getElementById(id).addEventListener('input', calcHpp));
+
+    document.getElementById('saveHppToCatalogBtn').addEventListener('click', () => {
+      const name = document.getElementById('hppProductName').value.trim();
+      if (!name) return alert('Isi nama produk dulu.');
+      const { hpp, sell } = calcHpp();
+      state.catalog.push({ id: 'c_' + Date.now(), name, category: 'Cetak', hpp, price: sell });
+      document.getElementById('hppProductName').value = '';
+      saveState();
+      alert('Produk tersimpan ke Katalog.');
+    });
+
+    document.getElementById('addTxBtn').addEventListener('click', () => {
+      const type = document.getElementById('txType').value;
+      const account = document.getElementById('txAccount').value;
+      const desc = document.getElementById('txDesc').value.trim() || 'Transaksi';
+      const amount = Number(document.getElementById('txAmount').value || 0);
+      if (amount <= 0) return;
+      state.transactions.push({
+        id: 't_' + Date.now(),
+        year: Number(yearSelect.value),
+        date: new Date().toISOString().slice(0, 10),
+        type, account, desc, amount
+      });
+      document.getElementById('txDesc').value = '';
+      document.getElementById('txAmount').value = '';
+      saveState();
+    });
+
+    function deleteTx(id) {
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      saveState();
+    }
+
+    document.getElementById('saveInitBtn').addEventListener('click', () => {
+      state.openingBalance.BCA = Number(document.getElementById('initBca').value || 0);
+      state.openingBalance.Cash = Number(document.getElementById('initCash').value || 0);
+      saveState();
+    });
+
+    document.getElementById('qrisFileInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { state.qrisDataUrl = String(reader.result || ''); saveState(); };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('resetQrisBtn').addEventListener('click', () => {
+      state.qrisDataUrl = '';
+      document.getElementById('qrisFileInput').value = '';
+      saveState();
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${storageKey()}.json`;
+      a.click();
+    });
+
+    document.getElementById('importBtn').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(document.getElementById('importArea').value);
+        state = {
+          updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
+          openingBalance: {
+            BCA: Number(parsed.openingBalance?.BCA ?? 383371),
+            Cash: Number(parsed.openingBalance?.Cash ?? 20000)
+          },
+          catalog: Array.isArray(parsed.catalog) ? parsed.catalog : DEFAULT_CATALOG.map(c => ({ ...c })),
+          materials: Array.isArray(parsed.materials) ? parsed.materials.map(normalizeMaterial) : DEFAULT_MATERIALS.map(m => ({ ...m })),
+          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+          qrisDataUrl: typeof parsed.qrisDataUrl === 'string' ? parsed.qrisDataUrl : ''
+        };
+        saveState();
+      } catch { alert('Format JSON tidak valid.'); }
+    });
+
+    document.getElementById('resetDefaultBtn').addEventListener('click', () => {
+      if (!confirm('Kembalikan daftar bahan baku ke default?')) return;
+      state.materials = DEFAULT_MATERIALS.map(m => ({ ...m }));
+      saveState();
+    });
+
+    document.getElementById('copyLinkBtn').addEventListener('click', () => {
+      const url = `${location.origin}${location.pathname}?toko=${encodeURIComponent(storeInput.value.trim() || 'kreatik-co')}`;
+      navigator.clipboard?.writeText(url);
+      alert('Link disalin: ' + url);
+    });
+
+    document.getElementById('pullNowBtn').addEventListener('click', () => pullFromCloud(true));
+
+    storeInput.addEventListener('change', () => {
+      editingCatId = null; editingMatId = null;
+      syncCatFormMode(); syncMatFormMode();
+      state = loadState();
+      renderAll();
+      pullFromCloud(false);
+    });
+    yearSelect.addEventListener('change', renderAll);
+
+    function renderCatalog() {
+      const q = (document.getElementById('catSearch').value || '').trim().toLowerCase();
+      const filtered = state.catalog.filter(c => c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q));
+      document.getElementById('catBody').innerHTML = filtered.length
+        ? filtered.map(c => `
+          <tr>
+            <td>${escapeHtml(c.name)}</td>
+            <td>${escapeHtml(c.category)}</td>
+            <td>${fmtRp(c.hpp)}</td>
+            <td>${fmtRp(c.price)}</td>
+            <td class="actions">
+              <button onclick="addCatalogDirectToNota('${c.id}', 1)">+ Nota</button>
+              <button class="ghost" onclick="editCatalog('${c.id}')">Ubah</button>
+              <button class="danger" onclick="deleteCatalog('${c.id}')">Hapus</button>
+            </td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="5" class="muted">Belum ada produk.</td></tr>';
+    }
+
+    function renderMaterials() {
+      const q = (document.getElementById('matSearch').value || '').trim().toLowerCase();
+      const filtered = state.materials.filter(m => m.name.toLowerCase().includes(q) || m.unit.toLowerCase().includes(q));
+      document.getElementById('matBody').innerHTML = filtered.length
+        ? filtered.map(m => `
+          <tr>
+            <td>${escapeHtml(m.name)}</td>
+            <td>${fmtRp(m.packPrice)}</td>
+            <td>${m.packQty} ${escapeHtml(m.unit)}</td>
+            <td><strong>${fmtRp(Math.round(unitCost(m)))}</strong> / ${escapeHtml(m.unit)}</td>
+            <td class="actions">
+              <button class="ghost" onclick="editMaterial('${m.id}')">Ubah</button>
+              <button class="danger" onclick="deleteMaterial('${m.id}')">Hapus</button>
+            </td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="5" class="muted">Belum ada bahan.</td></tr>';
+    }
+
+    function renderAll() {
+      const y = Number(yearSelect.value);
+      document.getElementById('finYearLabel').textContent = y;
+      document.getElementById('initBca').value = state.openingBalance.BCA;
+      document.getElementById('initCash').value = state.openingBalance.Cash;
+      syncQrisImage();
+
+      renderCatalog();
+      renderMaterials();
+      renderCart();
+
+      document.getElementById('posCatalogSelect').innerHTML =
+        '<option value="">-- Pilih dari Katalog --</option>' +
+        state.catalog.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (${fmtRp(c.price)})</option>`).join('');
+
+      document.getElementById('hppMaterial').innerHTML =
+        '<option value="">-- Pilih bahan baku --</option>' +
+        state.materials.map(m => `<option value="${m.id}">${escapeHtml(m.name)} (${fmtRp(Math.round(unitCost(m)))}/${escapeHtml(m.unit)})</option>`).join('');
+
+      let balBca = Number(state.openingBalance.BCA || 0);
+      let balCash = Number(state.openingBalance.Cash || 0);
+      state.transactions.filter(t => Number(t.year) <= y).forEach(t => {
+        const delta = t.type === 'in' ? Number(t.amount) : -Number(t.amount);
+        if (t.account === 'Cash') balCash += delta;
+        else balBca += delta;
+      });
+
+      document.getElementById('balBca').textContent = fmtRp(balBca);
+      document.getElementById('balCash').textContent = fmtRp(balCash);
+      document.getElementById('balTotal').textContent = fmtRp(balBca + balCash);
+
+      const txYear = state.transactions.filter(t => Number(t.year) === y);
+      document.getElementById('txBody').innerHTML = txYear.map(t => `
+        <tr>
+          <td>${escapeHtml(t.date)}</td>
+          <td>${escapeHtml(t.account)}</td>
+          <td>${t.type === 'in' ? 'Masuk' : 'Keluar'}</td>
+          <td>${escapeHtml(t.desc)}</td>
+          <td>${fmtRp(t.amount)}</td>
+          <td><button class="danger" onclick="deleteTx('${t.id}')">Hapus</button></td>
+        </tr>
+      `).join('');
+
+      calcHpp();
+    }
+
+    updateMatPreview();
+    syncCatFormMode();
+    syncMatFormMode();
+    renderAll();
+    pullFromCloud(false);
+  </script>
+</body>
+</html>
