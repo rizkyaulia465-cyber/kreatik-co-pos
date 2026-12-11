@@ -134,6 +134,7 @@
       <label class="muted" style="color:#e7def7">Tahun:</label>
       <select id="yearSelect"></select>
       <button class="secondary" id="copyLinkBtn">Salin Link</button>
+      <button class="secondary" id="pullNowBtn">Tarik Cloud</button>
     </div>
   </header>
 
@@ -347,6 +348,8 @@
 
   <script>
     const QRIS_REPO_PATH = 'qris.svg';
+    const SYNC_URL = 'TEMPEL_URL_WEB_APP_KAMU_DI_SINI';
+    const SYNC_PIN = 'kreatik-pin-2026'; // harus sama dengan SECRET_PIN di Apps Script
 
     const DEFAULT_CATALOG = [
       { id: 'c1', name: 'Nota NCR 1/4 Folio', category: 'Cetak', hpp: 6500, price: 12000 },
@@ -406,6 +409,8 @@
     let cart = [];
     let editingCatId = null;
     let editingMatId = null;
+    let syncTimer = null;
+    let isPulling = false;
 
     function storageKey() {
       return 'kreatik_co_state_' + (storeInput.value.trim() || 'kreatik-co');
@@ -450,9 +455,72 @@
       }
     }
 
+    function setSyncStatus(text) {
+      let el = document.getElementById('syncStatusBadge');
+      if (!el) {
+        el = document.createElement('span');
+        el.id = 'syncStatusBadge';
+        el.style.cssText = 'font-size:12px;padding:4px 8px;border-radius:999px;background:#38087a;color:#EFFF00;font-weight:700;';
+        document.querySelector('header .controls')?.appendChild(el);
+      }
+      el.textContent = text;
+    }
+
+    async function pullFromCloud() {
+      if (!SYNC_URL || SYNC_URL.includes('TEMPEL_URL')) return setSyncStatus('Sync: lokal');
+      const toko = (storeInput.value || 'kreatik-co').trim();
+      setSyncStatus('Sync: ambil...');
+      try {
+        const res = await fetch(`${SYNC_URL}?toko=${encodeURIComponent(toko)}&pin=${encodeURIComponent(SYNC_PIN)}`);
+        const json = await res.json();
+        if (json.ok && json.data && typeof json.data === 'object') {
+          isPulling = true;
+          state = {
+            openingBalance: {
+              BCA: Number(json.data.openingBalance?.BCA ?? 383371),
+              Cash: Number(json.data.openingBalance?.Cash ?? 20000)
+            },
+            catalog: Array.isArray(json.data.catalog) ? json.data.catalog : state.catalog,
+            materials: Array.isArray(json.data.materials) ? json.data.materials.map(normalizeMaterial) : state.materials,
+            transactions: Array.isArray(json.data.transactions) ? json.data.transactions : [],
+            qrisDataUrl: typeof json.data.qrisDataUrl === 'string' ? json.data.qrisDataUrl : state.qrisDataUrl
+          };
+          localStorage.setItem(storageKey(), JSON.stringify(state));
+          renderAll();
+          isPulling = false;
+          setSyncStatus('Sync: OK');
+        } else {
+          setSyncStatus(json.error ? 'Sync: PIN/error' : 'Sync: kosong');
+        }
+      } catch {
+        setSyncStatus('Sync: offline');
+      }
+    }
+
+    function schedulePushToCloud() {
+      if (isPulling || !SYNC_URL || SYNC_URL.includes('TEMPEL_URL')) return;
+      clearTimeout(syncTimer);
+      setSyncStatus('Sync: nunggu...');
+      syncTimer = setTimeout(async () => {
+        const toko = (storeInput.value || 'kreatik-co').trim();
+        try {
+          const res = await fetch(SYNC_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ toko, pin: SYNC_PIN, data: state })
+          });
+          const json = await res.json();
+          setSyncStatus(json.ok ? 'Sync: tersimpan' : 'Sync: gagal');
+        } catch {
+          setSyncStatus('Sync: offline');
+        }
+      }, 600);
+    }
+
     function saveState() {
       localStorage.setItem(storageKey(), JSON.stringify(state));
       renderAll();
+      schedulePushToCloud();
     }
 
     const fmtRp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
@@ -460,9 +528,7 @@
 
     const qrisImgEl = document.getElementById('qrisImg');
     qrisImgEl.addEventListener('error', () => {
-      if (qrisImgEl.src !== DEFAULT_QRIS_SVG) {
-        qrisImgEl.src = DEFAULT_QRIS_SVG;
-      }
+      if (qrisImgEl.src !== DEFAULT_QRIS_SVG) qrisImgEl.src = DEFAULT_QRIS_SVG;
     });
 
     function syncQrisImage() {
@@ -804,11 +870,14 @@
       alert('Link disalin: ' + url);
     });
 
+    document.getElementById('pullNowBtn').addEventListener('click', pullFromCloud);
+
     storeInput.addEventListener('change', () => {
       editingCatId = null; editingMatId = null;
       syncCatFormMode(); syncMatFormMode();
       state = loadState();
       renderAll();
+      pullFromCloud();
     });
     yearSelect.addEventListener('change', renderAll);
 
@@ -901,6 +970,7 @@
     syncCatFormMode();
     syncMatFormMode();
     renderAll();
+    pullFromCloud();
   </script>
 </body>
 </html>
