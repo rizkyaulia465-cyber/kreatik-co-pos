@@ -10,6 +10,8 @@
       --violet-dark: #160036;
       --violet-soft: #38087a;
       --neon: #EFFF00;
+      --total-bg: #1d0044;
+      --total-fg: #EFFF00;
       --bg: #f6f4fb;
       --card: #ffffff;
       --text: #1b1128;
@@ -101,6 +103,12 @@
     }
     .kpi small { color: #d8c8f5; display: block; }
     .kpi strong { font-size: 1.15rem; color: var(--neon); }
+    .kpi.total-bill {
+      background: var(--total-bg);
+      border-left-color: #ff6b00;
+    }
+    .kpi.total-bill small { color: #ffe7c2; }
+    .kpi.total-bill strong { color: var(--total-fg); font-size: 1.25rem; }
     .row-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-bottom: 12px; }
     .pay-box { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
     .qris-frame {
@@ -117,11 +125,76 @@
     .hidden { display: none; }
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #efe6ff; color: var(--violet); font-size: 0.78rem; font-weight: 700; }
     .status-pill { font-size: 0.82rem; color: var(--violet); background: #f4efff; padding: 6px 10px; border-radius: 8px; margin-bottom: 10px; }
+
+    /* Template cetak nota 1/4 folio (105mm x 165mm) */
+    @page {
+      size: 105mm 165mm;
+      margin: 4mm;
+    }
     @media print {
-      header, nav, .no-print { display: none !important; }
-      body { background: #fff; }
-      main { margin: 0; padding: 0; max-width: none; }
-      .card { border: none; box-shadow: none; }
+      header, nav, .no-print, .profit-kpi { display: none !important; }
+      html, body {
+        width: 97mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        font-size: 8.5pt;
+        color: #14002e;
+      }
+      main {
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: none !important;
+        width: 100% !important;
+      }
+      #tab-pos { display: block !important; }
+      #notaPreview.card {
+        border: 1px dashed #240054 !important;
+        box-shadow: none !important;
+        border-radius: 4px !important;
+        padding: 6px 7px !important;
+        width: 100% !important;
+      }
+      #notaPreview h2 {
+        font-size: 10.5pt;
+        margin: 0 0 3px;
+        border-bottom: 1.5px solid #240054;
+        padding-bottom: 3px;
+      }
+      #notaCustInfo { font-size: 7.5pt; margin-bottom: 5px !important; }
+      #notaPreview table { font-size: 7.8pt; }
+      #notaPreview th, #notaPreview td { padding: 3px 2px; }
+      #notaPreview .kpi-grid {
+        grid-template-columns: 1fr !important;
+        gap: 4px !important;
+        margin-top: 6px !important;
+        margin-bottom: 6px !important;
+      }
+      #notaPreview .kpi.total-bill {
+        background: #240054 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        border-radius: 5px;
+        padding: 5px 7px;
+        border-left: 4px solid #ff6b00;
+      }
+      #notaPreview .kpi.total-bill small { color: #fff3d6 !important; font-size: 7pt; }
+      #notaPreview .kpi.total-bill strong { color: #EFFF00 !important; font-size: 10.5pt; }
+      #notaPreview .pay-box {
+        gap: 6px;
+        align-items: flex-start;
+        border-top: 1px dashed #b9acd1;
+        padding-top: 5px;
+      }
+      #notaPreview .badge { font-size: 6.8pt; padding: 1px 5px; }
+      #notaPreview p { font-size: 7.5pt; }
+      #notaPreview .qris-frame {
+        width: 78px;
+        padding: 3px;
+        border-width: 1px;
+        border-radius: 5px;
+      }
+      #notaPreview .qris-frame .muted { font-size: 5.8pt !important; line-height: 1.15; margin-top: 2px !important; }
     }
   </style>
 </head>
@@ -186,7 +259,7 @@
         </div>
         <div class="actions">
           <button id="saveOrderBtn">Simpan Transaksi ke Keuangan</button>
-          <button class="ghost" id="printNotaBtn">Cetak / Simpan PDF</button>
+          <button class="ghost" id="printNotaBtn">Cetak / Simpan PDF (1/4 Folio)</button>
           <button class="ghost" id="clearCartBtn">Kosongkan</button>
         </div>
       </div>
@@ -199,8 +272,8 @@
           <tbody id="notaBody"></tbody>
         </table>
         <div class="kpi-grid" style="margin-top:14px">
-          <div class="kpi"><small>Total Tagihan</small><strong id="notaTotal">Rp 0</strong></div>
-          <div class="kpi"><small>Estimasi Laba</small><strong id="notaProfit">Rp 0</strong></div>
+          <div class="kpi total-bill"><small>Total Tagihan</small><strong id="notaTotal">Rp 0</strong></div>
+          <div class="kpi profit-kpi"><small>Estimasi Laba</small><strong id="notaProfit">Rp 0</strong></div>
         </div>
         <div class="pay-box">
           <div>
