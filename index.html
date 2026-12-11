@@ -335,6 +335,7 @@
         <div class="actions">
           <button id="saveOrderBtn">Simpan Transaksi ke Keuangan</button>
           <button class="ghost" id="printNotaBtn">Cetak / Simpan PDF (1/4 Folio)</button>
+          <button class="ghost" id="downloadJpgBtn">Unduh Nota JPG</button>
           <button class="ghost" id="clearCartBtn">Kosongkan</button>
         </div>
       </div>
@@ -931,6 +932,130 @@
       updateNotaStamp();
       window.print();
     });
+
+    async function imgToDataUrlSafe(imgEl) {
+      if (!imgEl || !imgEl.src) return '';
+      if (imgEl.src.startsWith('data:')) return imgEl.src;
+      try {
+        const res = await fetch(imgEl.src, { mode: 'cors', cache: 'no-store' });
+        if (!res.ok) return imgEl.src;
+        const blob = await res.blob();
+        return await new Promise((resolve) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(String(fr.result || ''));
+          fr.onerror = () => resolve(imgEl.src);
+          fr.readAsDataURL(blob);
+        });
+      } catch {
+        return imgEl.src;
+      }
+    }
+
+    async function downloadNotaJpg() {
+      updateNotaStamp();
+      const notaEl = document.getElementById('notaPreview');
+      if (!notaEl) return;
+
+      const clone = notaEl.cloneNode(true);
+      clone.querySelectorAll('.profit-kpi, .no-print').forEach(n => n.remove());
+
+      const origQris = document.getElementById('qrisImg');
+      const cloneQris = clone.querySelector('#qrisImg');
+      if (origQris && cloneQris) {
+        const safeUrl = await imgToDataUrlSafe(origQris);
+        if (safeUrl) cloneQris.src = safeUrl;
+      }
+
+      const thanks = clone.querySelector('.nota-thanks');
+      if (thanks) thanks.style.display = 'block';
+
+      const widthPx = 396;
+      const rect = notaEl.getBoundingClientRect();
+      const heightPx = Math.max(560, Math.ceil((rect.height || 580) * (widthPx / Math.max(1, rect.width || 396))));
+      const scale = 2.5;
+
+      const wrapperStyle = `
+        <style>
+          * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+          .card { background:#fff; border:2px solid #240054; border-radius:12px; padding:12px; width:${widthPx}px; color:#1b1128; }
+          .nota-banner { background:#240054; color:#fff; border-radius:9px; padding:10px 12px; border-bottom:3px solid #EFFF00; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px; }
+          .nota-banner .title { font-weight:800; font-size:16px; }
+          .nota-banner .sub { font-size:11px; color:#e7def7; }
+          .nota-tag { background:#EFFF00; color:#240054; font-size:10px; font-weight:800; padding:3px 8px; border-radius:999px; white-space:nowrap; }
+          .nota-meta { background:#f7f3fc; border-left:4px solid #240054; border-radius:7px; padding:7px 9px; margin-bottom:8px; font-size:12px; }
+          table { width:100%; border-collapse:collapse; font-size:12px; }
+          th { background:#ede4fa; color:#240054; padding:6px 5px; text-align:left; }
+          td { padding:6px 5px; border-bottom:1px dashed #d6cce8; }
+          .num { text-align:right; font-variant-numeric:tabular-nums; }
+          .kpi-grid { margin-top:10px; margin-bottom:10px; }
+          .kpi.total-bill { background:#1d0044; color:#fff; border-radius:9px; padding:9px 11px; border-left:5px solid #ff6b00; }
+          .kpi.total-bill small { display:block; color:#ffe7c2; font-size:11px; }
+          .kpi.total-bill strong { color:#EFFF00; font-size:18px; font-variant-numeric:tabular-nums; }
+          .pay-box { display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px dashed #240054; padding-top:8px; }
+          .badge { display:inline-block; background:#efe6ff; color:#240054; font-size:10px; font-weight:700; padding:2px 7px; border-radius:999px; }
+          .muted { color:#665b78; font-size:11px; }
+          .qris-frame { width:112px; border:1.5px solid #240054; border-radius:8px; padding:4px; background:#fff; text-align:center; }
+          .qris-frame img { width:100%; height:auto; display:block; border-radius:4px; }
+          .qris-frame .muted { font-size:8.5px; line-height:1.2; margin-top:4px; }
+          .nota-thanks { display:block; text-align:center; font-weight:700; color:#240054; font-size:11.5px; margin-top:8px; padding-top:6px; border-top:1px dashed #c8bce0; }
+        </style>
+      `;
+
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="${widthPx}" height="${heightPx}">
+          <foreignObject width="100%" height="100%">
+            <div xmlns="http://www.w3.org/1999/xhtml">
+              ${wrapperStyle}
+              ${clone.outerHTML}
+            </div>
+          </foreignObject>
+        </svg>
+      `;
+
+      const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      const svgUrl = URL.createObjectURL(svgBlob);
+
+      try {
+        const img = new Image();
+        img.decoding = 'async';
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = svgUrl;
+        });
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(widthPx * scale);
+        canvas.height = Math.round(heightPx * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        const jpgUrl = canvas.toDataURL('image/jpeg', 0.92);
+        const now = new Date();
+        const stamp = [
+          now.getFullYear(),
+          String(now.getMonth() + 1).padStart(2, '0'),
+          String(now.getDate()).padStart(2, '0')
+        ].join('') + '-' + [
+          String(now.getHours()).padStart(2, '0'),
+          String(now.getMinutes()).padStart(2, '0')
+        ].join('');
+
+        const toko = (storeInput.value || 'kreatik-co').trim();
+        const a = document.createElement('a');
+        a.href = jpgUrl;
+        a.download = `nota-${toko}-${stamp}.jpg`;
+        a.click();
+      } catch {
+        alert('Gagal render JPG otomatis di browser ini. Pakai "Cetak / Simpan PDF (1/4 Folio)" ya.');
+      } finally {
+        URL.revokeObjectURL(svgUrl);
+      }
+    }
+
+    document.getElementById('downloadJpgBtn').addEventListener('click', downloadNotaJpg);
 
     document.getElementById('saveOrderBtn').addEventListener('click', () => {
       if (!cart.length) return alert('Keranjang nota masih kosong.');
