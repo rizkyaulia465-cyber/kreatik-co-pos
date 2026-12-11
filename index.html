@@ -1,12 +1,473 @@
-function touchState_() {
-      state.updatedAt = new Date().toISOString();
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kreatik.co — POS, Katalog, Master Bahan & Keuangan</title>
+  <style>
+    :root {
+      --violet: #240054;
+      --violet-dark: #160036;
+      --violet-soft: #38087a;
+      --neon: #EFFF00;
+      --bg: #f6f4fb;
+      --card: #ffffff;
+      --text: #1b1128;
+      --muted: #665b78;
+      --border: #dfd6ee;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--violet);
+      color: #fff;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 3px solid var(--neon);
+    }
+    .brand { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.3px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button, textarea {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+    }
+    header input, header select {
+      background: var(--violet-dark);
+      color: #fff;
+      border-color: rgba(239, 255, 0, 0.45);
+    }
+    button {
+      cursor: pointer;
+      font-weight: 700;
+      border: none;
+      background: var(--neon);
+      color: var(--violet);
+    }
+    button.secondary { background: var(--violet-soft); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+    button.ghost { background: #efeaf8; color: var(--violet); border: 1px solid var(--border); }
+    button.danger { background: #fee2e2; color: var(--danger); }
+    nav {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 18px;
+      background: var(--violet-dark);
+    }
+    nav button {
+      background: transparent;
+      color: #e7def7;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    nav button.active {
+      background: var(--neon);
+      color: var(--violet);
+    }
+    main { max-width: 1260px; margin: 18px auto; padding: 0 16px 40px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 10px rgba(36, 0, 84, 0.05);
+    }
+    h2, h3 { margin: 0 0 12px; color: var(--violet); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--violet); background: #f7f3fc; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi {
+      background: var(--violet);
+      color: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      border-left: 5px solid var(--neon);
+    }
+    .kpi small { color: #d8c8f5; display: block; }
+    .kpi strong { font-size: 1.15rem; color: var(--neon); }
+    .row-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .pay-box { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+    .qris-frame {
+      width: 220px;
+      border: 2px solid var(--violet);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fff;
+      text-align: center;
+    }
+    .qris-frame img { width: 100%; height: auto; display: block; border-radius: 6px; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .hidden { display: none; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #efe6ff; color: var(--violet); font-size: 0.78rem; font-weight: 700; }
+    .status-pill { font-size: 0.82rem; color: var(--violet); background: #f4efff; padding: 6px 10px; border-radius: 8px; margin-bottom: 10px; }
+    @media print {
+      header, nav, .no-print { display: none !important; }
+      body { background: #fff; }
+      main { margin: 0; padding: 0; max-width: none; }
+      .card { border: none; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">kreatik.co</div>
+    <div class="controls">
+      <label class="muted" style="color:#e7def7">Kode Toko:</label>
+      <input id="storeCode" value="kreatik-co" style="width:130px" />
+      <label class="muted" style="color:#e7def7">Tahun:</label>
+      <select id="yearSelect"></select>
+      <button class="secondary" id="copyLinkBtn">Salin Link</button>
+      <button class="secondary" id="pullNowBtn">Tarik Cloud</button>
+    </div>
+  </header>
+
+  <nav id="tabs">
+    <button data-tab="pos" class="active">Kasir POS & Nota</button>
+    <button data-tab="catalog">Katalog Produk</button>
+    <button data-tab="master">Master Bahan Baku</button>
+    <button data-tab="hpp">Kalkulator HPP</button>
+    <button data-tab="finance">Keuangan</button>
+    <button data-tab="settings">Pengaturan & Backup</button>
+  </nav>
+
+  <main>
+    <!-- 1. POS & NOTA -->
+    <section id="tab-pos" class="grid-2">
+      <div class="card no-print">
+        <h2>Input Pesanan ke Nota</h2>
+        <div class="row-form">
+          <select id="posCatalogSelect">
+            <option value="">-- Pilih dari Katalog --</option>
+          </select>
+          <input id="posCatalogQty" type="number" min="1" value="1" placeholder="Qty katalog" />
+          <button id="addCatalogToCartBtn">+ Masuk ke Nota</button>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:12px 0" />
+
+        <div class="row-form">
+          <input id="posName" placeholder="Nama Item / Jasa Manual" />
+          <input id="posQty" type="number" min="1" value="1" placeholder="Qty" />
+          <input id="posHpp" type="number" min="0" placeholder="HPP/unit" />
+          <input id="posPrice" type="number" min="0" placeholder="Harga Jual/unit" />
+          <button class="ghost" id="addManualToCartBtn">+ Item Manual</button>
+        </div>
+
+        <table style="margin-top:12px">
+          <thead><tr><th>Item</th><th>Qty</th><th>Harga</th><th>Subtotal</th><th></th></tr></thead>
+          <tbody id="cartBody"></tbody>
+        </table>
+
+        <div class="row-form" style="margin-top:14px">
+          <input id="custName" placeholder="Nama Pelanggan" />
+          <input id="custWa" placeholder="No. WhatsApp" />
+          <select id="payMethod">
+            <option value="BCA">BCA</option>
+            <option value="QRIS">QRIS</option>
+            <option value="Cash">Cash</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button id="saveOrderBtn">Simpan Transaksi ke Keuangan</button>
+          <button class="ghost" id="printNotaBtn">Cetak / Simpan PDF</button>
+          <button class="ghost" id="clearCartBtn">Kosongkan</button>
+        </div>
+      </div>
+
+      <div class="card" id="notaPreview">
+        <h2>Nota Pelanggan — kreatik.co</h2>
+        <div class="muted" id="notaCustInfo" style="margin-bottom:10px">Pelanggan: Umum</div>
+        <table>
+          <thead><tr><th>Item</th><th>Qty</th><th>Subtotal</th></tr></thead>
+          <tbody id="notaBody"></tbody>
+        </table>
+        <div class="kpi-grid" style="margin-top:14px">
+          <div class="kpi"><small>Total Tagihan</small><strong id="notaTotal">Rp 0</strong></div>
+          <div class="kpi"><small>Estimasi Laba</small><strong id="notaProfit">Rp 0</strong></div>
+        </div>
+        <div class="pay-box">
+          <div>
+            <div class="badge">Transfer Bank</div>
+            <p style="margin:6px 0 2px"><strong>BCA — 7815679440</strong></p>
+            <p class="muted" style="margin:0">a.n. Rizky Aulia Rahmah</p>
+          </div>
+          <div class="qris-frame">
+            <img id="qrisImg" src="qris.svg" alt="QRIS Kreatik.co" />
+            <div class="muted" style="margin-top:6px;font-size:0.75rem">KREATIK.CO, DIGITAL & KREATIF<br>NMID: ID1026582643338</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. KATALOG PRODUK -->
+    <section id="tab-catalog" class="card hidden">
+      <h2>Katalog Produk (Tambah / Ubah / Hapus / Masuk Nota)</h2>
+      <div id="catModeBanner" class="status-pill">Mode: <strong>Tambah Produk Baru</strong></div>
+      <div class="row-form">
+        <input id="catName" placeholder="Nama produk (mis. Nota NCR A5)" />
+        <input id="catCategory" placeholder="Kategori (Cetak / Undangan / Shopee)" />
+        <input id="catHpp" type="number" min="0" placeholder="HPP / unit (Rp)" />
+        <input id="catPrice" type="number" min="0" placeholder="Harga Jual / unit (Rp)" />
+        <button id="saveCatBtn">+ Tambah Produk</button>
+        <button class="ghost hidden" id="cancelEditCatBtn">Batal Edit</button>
+      </div>
+      <div class="actions" style="margin-bottom:12px">
+        <input id="catSearch" placeholder="Cari produk / kategori..." style="max-width:260px" />
+      </div>
+      <table>
+        <thead>
+          <tr><th>Produk</th><th>Kategori</th><th>HPP/unit</th><th>Harga Jual</th><th>Aksi</th></tr>
+        </thead>
+        <tbody id="catBody"></tbody>
+      </table>
+    </section>
+
+    <!-- 3. MASTER BAHAN BAKU -->
+    <section id="tab-master" class="card hidden">
+      <h2>Master Bahan Baku (Harga Paket ÷ Qty = Harga per Lembar/Unit)</h2>
+      <div id="matModeBanner" class="status-pill">Mode: <strong>Tambah Bahan Baru</strong></div>
+      <div class="row-form">
+        <input id="matName" placeholder="Nama bahan (mis. Kertas NCR 1 Rim)" />
+        <input id="matUnit" placeholder="Satuan (lembar, pcs, gram)" />
+        <input id="matPackPrice" type="number" min="0" placeholder="Harga beli paket (Rp)" />
+        <input id="matPackQty" type="number" min="0.01" step="0.01" value="1" placeholder="Isi qty paket (mis. 500)" />
+        <button id="saveMatBtn">+ Tambah Bahan</button>
+        <button class="ghost hidden" id="cancelEditMatBtn">Batal Edit</button>
+      </div>
+      <div class="status-pill">
+        Preview Harga Satuan: <strong id="matUnitPreview">Rp 0 / unit</strong>
+      </div>
+      <div class="actions" style="margin-bottom:12px">
+        <input id="matSearch" placeholder="Cari bahan..." style="max-width:240px" />
+        <button class="ghost" id="resetDefaultBtn">Reset Default Bahan</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Nama Bahan</th><th>Harga Paket</th><th>Isi Qty</th><th>Harga / Satuan</th><th>Aksi</th></tr>
+        </thead>
+        <tbody id="matBody"></tbody>
+      </table>
+    </section>
+
+    <!-- 4. KALKULATOR HPP -->
+    <section id="tab-hpp" class="card hidden">
+      <h2>Kalkulator HPP per Unit</h2>
+      <div class="row-form">
+        <select id="hppMaterial"></select>
+        <input id="hppUsage" type="number" step="0.01" min="0" value="1" placeholder="Pemakaian/unit" />
+        <input id="hppLabor" type="number" min="0" value="0" placeholder="Jasa/Overhead" />
+        <input id="hppMargin" type="number" min="0" value="50" placeholder="Margin (%)" />
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><small>Total HPP / Unit</small><strong id="hppResult">Rp 0</strong></div>
+        <div class="kpi"><small>Saran Harga Jual</small><strong id="hppSellResult">Rp 0</strong></div>
+      </div>
+      <div class="actions">
+        <input id="hppProductName" placeholder="Nama produk untuk disimpan ke katalog..." style="max-width:280px" />
+        <button id="saveHppToCatalogBtn">Simpan ke Katalog</button>
+      </div>
+    </section>
+
+    <!-- 5. KEUANGAN -->
+    <section id="tab-finance" class="card hidden">
+      <h2>Pembukuan Keuangan (<span id="finYearLabel"></span>)</h2>
+      <p class="muted">Saldo awal bawaan diwariskan otomatis lintas tahun (2026–2099) agar tidak perlu input ulang tiap ganti tahun.</p>
+      <div class="kpi-grid">
+        <div class="kpi"><small>Saldo BCA</small><strong id="balBca">Rp 0</strong></div>
+        <div class="kpi"><small>Saldo Cash</small><strong id="balCash">Rp 0</strong></div>
+        <div class="kpi"><small>Total Kas (BCA + Cash)</small><strong id="balTotal">Rp 0</strong></div>
+      </div>
+
+      <div class="row-form">
+        <select id="txType">
+          <option value="in">Pemasukan</option>
+          <option value="out">Pengeluaran</option>
+        </select>
+        <select id="txAccount">
+          <option value="BCA">BCA</option>
+          <option value="Cash">Cash</option>
+        </select>
+        <input id="txDesc" placeholder="Keterangan" />
+        <input id="txAmount" type="number" min="0" placeholder="Nominal (Rp)" />
+        <button id="addTxBtn">+ Catat</button>
+      </div>
+
+      <table>
+        <thead><tr><th>Tanggal</th><th>Akun</th><th>Jenis</th><th>Keterangan</th><th>Nominal</th><th></th></tr></thead>
+        <tbody id="txBody"></tbody>
+      </table>
+    </section>
+
+    <!-- 6. PENGATURAN & BACKUP -->
+    <section id="tab-settings" class="grid-2 hidden">
+      <div class="card">
+        <h2>Saldo Awal Permanen & QRIS</h2>
+        <div class="row-form">
+          <input id="initBca" type="number" placeholder="Saldo Awal BCA" />
+          <input id="initCash" type="number" placeholder="Saldo Awal Cash" />
+        </div>
+        <button id="saveInitBtn">Simpan Saldo Awal</button>
+        <p class="muted" style="margin-top:10px">Default: BCA Rp 383.371 & Cash Rp 20.000.</p>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
+        <label class="muted" style="display:block;margin-bottom:6px">
+          <strong>File QRIS Repo:</strong> <code>qris.svg</code> (fallback otomatis). Bisa juga <strong>Upload Override QRIS</strong> per Kode Toko:
+        </label>
+        <div class="actions">
+          <input id="qrisFileInput" type="file" accept="image/*" />
+          <button class="ghost" id="resetQrisBtn">Pakai qris.svg Repo</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Backup & Restore JSON</h2>
+        <div class="actions" style="margin-bottom:10px">
+          <button id="exportBtn">Unduh Backup JSON</button>
+        </div>
+        <textarea id="importArea" rows="6" style="width:100%" placeholder="Tempel JSON backup di sini lalu klik Import..."></textarea>
+        <button class="ghost" id="importBtn" style="margin-top:8px">Import JSON</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const QRIS_REPO_PATH = 'qris.svg';
+    const SYNC_URL = 'https://script.google.com/macros/s/AKfycbyf9qTv5VU0Yh_ZzOrzlGv-jzA4JncMYcfx63WS1O6hOrNlnXQ4pTzMX3IJQUu7cWdxFw/exec';
+
+    const DEFAULT_CATALOG = [
+      { id: 'c1', name: 'Nota NCR 1/4 Folio', category: 'Cetak', hpp: 6500, price: 12000 },
+      { id: 'c2', name: 'Undangan Digital', category: 'Undangan', hpp: 5000, price: 35000 },
+      { id: 'c3', name: 'Stiker Label Vinyl', category: 'Shopee', hpp: 400, price: 1000 }
+    ];
+
+    const DEFAULT_MATERIALS = [
+      { id: 'm1', name: 'Kertas NCR', unit: 'lembar', packPrice: 225000, packQty: 500 },
+      { id: 'm2', name: 'Kertas Samson', unit: 'lembar', packPrice: 120000, packQty: 200 },
+      { id: 'm3', name: 'Kertas Buffalo', unit: 'lembar', packPrice: 70000, packQty: 100 },
+      { id: 'm4', name: 'Lem Fox', unit: 'gram', packPrice: 40000, packQty: 500 },
+      { id: 'm5', name: 'Staples', unit: 'pcs', packPrice: 25000, packQty: 1000 }
+    ];
+
+    const DEFAULT_QRIS_SVG =
+      'data:image/svg+xml;utf8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="210" height="210" viewBox="0 0 210 210">' +
+        '<rect width="210" height="210" fill="#ffffff"/>' +
+        '<rect x="14" y="14" width="48" height="48" fill="#240054"/>' +
+        '<rect x="148" y="14" width="48" height="48" fill="#240054"/>' +
+        '<rect x="14" y="148" width="48" height="48" fill="#240054"/>' +
+        '<text x="105" y="110" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#240054">QRIS KREATIK.CO</text>' +
+        '</svg>'
+      );
+
+    function unitCost(m) {
+      const qty = Math.max(0.01, Number(m.packQty || 1));
+      return Number(m.packPrice || 0) / qty;
     }
 
-    function saveState() {
-      touchState_();
-      localStorage.setItem(storageKey(), JSON.stringify(state));
-      renderAll();
-      pushToCloudNow();
+    function cloneDefaultState() {
+      return {
+        updatedAt: '',
+        openingBalance: { BCA: 383371, Cash: 20000 },
+        catalog: DEFAULT_CATALOG.map(c => ({ ...c })),
+        materials: DEFAULT_MATERIALS.map(m => ({ ...m })),
+        transactions: [],
+        qrisDataUrl: ''
+      };
+    }
+
+    const urlParams = new URLSearchParams(location.search);
+    const storeInput = document.getElementById('storeCode');
+    if (urlParams.get('toko')) storeInput.value = urlParams.get('toko');
+
+    const yearSelect = document.getElementById('yearSelect');
+    const currentYear = new Date().getFullYear();
+    for (let y = 2026; y <= 2099; y++) {
+      const opt = document.createElement('option');
+      opt.value = y;
+      opt.textContent = y;
+      if (y === Math.max(2026, currentYear)) opt.selected = true;
+      yearSelect.appendChild(opt);
+    }
+
+    let state = loadState();
+    let cart = [];
+    let editingCatId = null;
+    let editingMatId = null;
+    let isPulling = false;
+
+    function storageKey() {
+      return 'kreatik_co_state_' + (storeInput.value.trim() || 'kreatik-co');
+    }
+
+    function normalizeMaterial(m) {
+      if (typeof m.packPrice === 'number' || typeof m.packQty === 'number') {
+        return {
+          id: m.id || 'm_' + Math.random().toString(36).slice(2, 7),
+          name: m.name || 'Bahan',
+          unit: m.unit || 'pcs',
+          packPrice: Number(m.packPrice ?? 0),
+          packQty: Math.max(0.01, Number(m.packQty ?? 1))
+        };
+      }
+      return {
+        id: m.id || 'm_' + Math.random().toString(36).slice(2, 7),
+        name: m.name || 'Bahan',
+        unit: m.unit || 'pcs',
+        packPrice: Number(m.cost ?? 0),
+        packQty: 1
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(storageKey());
+        if (!raw) return cloneDefaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
+          openingBalance: {
+            BCA: Number(parsed.openingBalance?.BCA ?? 383371),
+            Cash: Number(parsed.openingBalance?.Cash ?? 20000)
+          },
+          catalog: Array.isArray(parsed.catalog) ? parsed.catalog : DEFAULT_CATALOG.map(c => ({ ...c })),
+          materials: Array.isArray(parsed.materials) ? parsed.materials.map(normalizeMaterial) : DEFAULT_MATERIALS.map(m => ({ ...m })),
+          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+          qrisDataUrl: typeof parsed.qrisDataUrl === 'string' ? parsed.qrisDataUrl : ''
+        };
+      } catch {
+        return cloneDefaultState();
+      }
+    }
+
+    function setSyncStatus(text) {
+      let el = document.getElementById('syncStatusBadge');
+      if (!el) {
+        el = document.createElement('span');
+        el.id = 'syncStatusBadge';
+        el.style.cssText = 'font-size:12px;padding:4px 8px;border-radius:999px;background:#38087a;color:#EFFF00;font-weight:700;';
+        document.querySelector('header .controls')?.appendChild(el);
+      }
+      el.textContent = text;
+    }
+
+    function touchState_() {
+      state.updatedAt = new Date().toISOString();
     }
 
     async function pushToCloudNow() {
@@ -43,7 +504,6 @@ function touchState_() {
           const cloudTime = Date.parse(json.updated_at || json.data.updatedAt || 0) || 0;
           const localTime = Date.parse(state.updatedAt || 0) || 0;
 
-          // Kalau lokal lebih baru dan bukan klik "Tarik Cloud" paksa, dorong lokal ke cloud
           if (!force && localTime > cloudTime) {
             await pushToCloudNow();
             return;
@@ -61,14 +521,4 @@ function touchState_() {
             transactions: Array.isArray(json.data.transactions) ? json.data.transactions : [],
             qrisDataUrl: typeof json.data.qrisDataUrl === 'string' ? json.data.qrisDataUrl : state.qrisDataUrl
           };
-          localStorage.setItem(storageKey(), JSON.stringify(state));
-          renderAll();
-          isPulling = false;
-          setSyncStatus('Sync: OK');
-        } else {
-          setSyncStatus(json.error ? 'Sync: error' : 'Sync: kosong');
-        }
-      } catch {
-        setSyncStatus('Sync: offline');
-      }
-    }
+          localStorage.setItem(storageKey(), JSON.stringify
