@@ -348,8 +348,7 @@
 
   <script>
     const QRIS_REPO_PATH = 'qris.svg';
-    const SYNC_URL = 'TEMPEL_URL_WEB_APP_KAMU_DI_SINI'; // ganti dengan link .../exec dari Apps Script
-    const SYNC_PIN = 'kreatik-pin-2026'; // harus sama persis dengan SECRET_PIN di Apps Script
+    const SYNC_URL = 'https://script.google.com/macros/s/AKfycbyf9qTv5VU0Yh_ZzOrzlGv-jzA4JncMYcfx63WS1O6hOrNlnXQ4pTzMX3IJQUu7cWdxFw/exec';
 
     const DEFAULT_CATALOG = [
       { id: 'c1', name: 'Nota NCR 1/4 Folio', category: 'Cetak', hpp: 6500, price: 12000 },
@@ -471,7 +470,7 @@
       const toko = (storeInput.value || 'kreatik-co').trim();
       setSyncStatus('Sync: ambil...');
       try {
-        const res = await fetch(`${SYNC_URL}?toko=${encodeURIComponent(toko)}&pin=${encodeURIComponent(SYNC_PIN)}`);
+        const res = await fetch(`${SYNC_URL}?toko=${encodeURIComponent(toko)}`);
         const json = await res.json();
         if (json.ok && json.data && typeof json.data === 'object') {
           isPulling = true;
@@ -490,7 +489,7 @@
           isPulling = false;
           setSyncStatus('Sync: OK');
         } else {
-          setSyncStatus(json.error ? 'Sync: PIN/error' : 'Sync: kosong');
+          setSyncStatus(json.error ? 'Sync: error' : 'Sync: kosong');
         }
       } catch {
         setSyncStatus('Sync: offline');
@@ -507,7 +506,7 @@
           const res = await fetch(SYNC_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ toko, pin: SYNC_PIN, data: state })
+            body: JSON.stringify({ toko, data: state })
           });
           const json = await res.json();
           setSyncStatus(json.ok ? 'Sync: tersimpan' : 'Sync: gagal');
