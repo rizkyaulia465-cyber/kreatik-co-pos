@@ -141,7 +141,6 @@
   </nav>
 
   <main>
-    <!-- 1. KATALOG PRODUK -->
     <section id="tab-catalog" class="card">
       <h2>Katalog Produk (Tambah / Ubah / Hapus)</h2>
       <div id="catModeBanner" class="status-pill">Mode: <strong>Tambah Produk Baru</strong></div>
@@ -164,7 +163,6 @@
       </table>
     </section>
 
-    <!-- 2. MASTER BAHAN BAKU -->
     <section id="tab-master" class="card hidden">
       <h2>Master Bahan Baku (Tambah / Ubah / Hapus)</h2>
       <div id="matModeBanner" class="status-pill">Mode: <strong>Tambah Bahan Baru</strong></div>
@@ -185,7 +183,6 @@
       </table>
     </section>
 
-    <!-- 3. POS & NOTA -->
     <section id="tab-pos" class="grid-2 hidden">
       <div class="card">
         <h2>Input Pesanan</h2>
@@ -239,7 +236,6 @@
       </div>
     </section>
 
-    <!-- 4. KALKULATOR HPP -->
     <section id="tab-hpp" class="card hidden">
       <h2>Kalkulator HPP per Unit</h2>
       <div class="row-form">
@@ -254,7 +250,6 @@
       </div>
     </section>
 
-    <!-- 5. KEUANGAN -->
     <section id="tab-finance" class="card hidden">
       <h2>Pembukuan Keuangan (<span id="finYearLabel"></span>)</h2>
       <p class="muted">Saldo awal bawaan diwariskan otomatis lintas tahun (2026–2099) agar tidak perlu input ulang tiap ganti tahun.</p>
@@ -284,7 +279,6 @@
       </table>
     </section>
 
-    <!-- 6. PENGATURAN & BACKUP -->
     <section id="tab-settings" class="grid-2 hidden">
       <div class="card">
         <h2>Saldo Awal Permanen & QRIS</h2>
@@ -372,4 +366,459 @@
       return 'kreatik_co_state_' + (storeInput.value.trim() || 'kreatik-co');
     }
 
-    function
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(storageKey());
+        if (!raw) return cloneDefaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          openingBalance: {
+            BCA: Number(parsed.openingBalance?.BCA ?? 383371),
+            Cash: Number(parsed.openingBalance?.Cash ?? 20000)
+          },
+          catalog: Array.isArray(parsed.catalog) ? parsed.catalog : DEFAULT_CATALOG.map(c => ({ ...c })),
+          materials: Array.isArray(parsed.materials) ? parsed.materials : DEFAULT_MATERIALS.map(m => ({ ...m })),
+          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+          qrisDataUrl: typeof parsed.qrisDataUrl === 'string' ? parsed.qrisDataUrl : ''
+        };
+      } catch {
+        return cloneDefaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(storageKey(), JSON.stringify(state));
+      renderAll();
+    }
+
+    const fmtRp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    document.querySelectorAll('#tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        document.querySelectorAll('main > section').forEach(sec => {
+          sec.classList.toggle('hidden', sec.id !== 'tab-' + target);
+        });
+      });
+    });
+
+    function syncCatFormMode() {
+      const banner = document.getElementById('catModeBanner');
+      const saveBtn = document.getElementById('saveCatBtn');
+      const cancelBtn = document.getElementById('cancelEditCatBtn');
+      if (editingCatId) {
+        banner.innerHTML = 'Mode: <strong>Edit Produk</strong> (simpan untuk memperbarui)';
+        saveBtn.textContent = 'Simpan Perubahan';
+        cancelBtn.classList.remove('hidden');
+      } else {
+        banner.innerHTML = 'Mode: <strong>Tambah Produk Baru</strong>';
+        saveBtn.textContent = '+ Tambah Produk';
+        cancelBtn.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('saveCatBtn').addEventListener('click', () => {
+      const name = document.getElementById('catName').value.trim();
+      const category = document.getElementById('catCategory').value.trim() || 'Umum';
+      const hpp = Number(document.getElementById('catHpp').value || 0);
+      const price = Number(document.getElementById('catPrice').value || 0);
+      if (!name) return alert('Nama produk wajib diisi.');
+
+      if (editingCatId) {
+        const item = state.catalog.find(c => c.id === editingCatId);
+        if (item) Object.assign(item, { name, category, hpp, price });
+        editingCatId = null;
+      } else {
+        state.catalog.push({ id: 'c_' + Date.now(), name, category, hpp, price });
+      }
+      document.getElementById('catName').value = '';
+      document.getElementById('catCategory').value = '';
+      document.getElementById('catHpp').value = '';
+      document.getElementById('catPrice').value = '';
+      syncCatFormMode();
+      saveState();
+    });
+
+    document.getElementById('cancelEditCatBtn').addEventListener('click', () => {
+      editingCatId = null;
+      document.getElementById('catName').value = '';
+      document.getElementById('catCategory').value = '';
+      document.getElementById('catHpp').value = '';
+      document.getElementById('catPrice').value = '';
+      syncCatFormMode();
+    });
+
+    function editCatalog(id) {
+      const c = state.catalog.find(x => x.id === id);
+      if (!c) return;
+      editingCatId = id;
+      document.getElementById('catName').value = c.name;
+      document.getElementById('catCategory').value = c.category;
+      document.getElementById('catHpp').value = c.hpp;
+      document.getElementById('catPrice').value = c.price;
+      syncCatFormMode();
+      document.querySelector('#tabs button[data-tab="catalog"]').click();
+    }
+
+    function deleteCatalog(id) {
+      const c = state.catalog.find(x => x.id === id);
+      if (!c || !confirm(`Hapus produk "${c.name}"?`)) return;
+      if (editingCatId === id) {
+        editingCatId = null;
+        syncCatFormMode();
+      }
+      state.catalog = state.catalog.filter(x => x.id !== id);
+      saveState();
+    }
+
+    function useCatalogInPos(id) {
+      const c = state.catalog.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('posName').value = c.name;
+      document.getElementById('posHpp').value = c.hpp;
+      document.getElementById('posPrice').value = c.price;
+      document.querySelector('#tabs button[data-tab="pos"]').click();
+    }
+
+    document.getElementById('catSearch').addEventListener('input', renderCatalog);
+
+    function syncMatFormMode() {
+      const banner = document.getElementById('matModeBanner');
+      const saveBtn = document.getElementById('saveMatBtn');
+      const cancelBtn = document.getElementById('cancelEditMatBtn');
+      if (editingMatId) {
+        banner.innerHTML = 'Mode: <strong>Edit Bahan</strong> (simpan untuk memperbarui)';
+        saveBtn.textContent = 'Simpan Perubahan';
+        cancelBtn.classList.remove('hidden');
+      } else {
+        banner.innerHTML = 'Mode: <strong>Tambah Bahan Baru</strong>';
+        saveBtn.textContent = '+ Tambah Bahan';
+        cancelBtn.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('saveMatBtn').addEventListener('click', () => {
+      const name = document.getElementById('matName').value.trim();
+      const unit = document.getElementById('matUnit').value.trim() || 'pcs';
+      const cost = Number(document.getElementById('matCost').value || 0);
+      if (!name) return alert('Nama bahan wajib diisi.');
+
+      if (editingMatId) {
+        const item = state.materials.find(m => m.id === editingMatId);
+        if (item) Object.assign(item, { name, unit, cost });
+        editingMatId = null;
+      } else {
+        state.materials.push({ id: 'm_' + Date.now(), name, unit, cost });
+      }
+      document.getElementById('matName').value = '';
+      document.getElementById('matUnit').value = '';
+      document.getElementById('matCost').value = '';
+      syncMatFormMode();
+      saveState();
+    });
+
+    document.getElementById('cancelEditMatBtn').addEventListener('click', () => {
+      editingMatId = null;
+      document.getElementById('matName').value = '';
+      document.getElementById('matUnit').value = '';
+      document.getElementById('matCost').value = '';
+      syncMatFormMode();
+    });
+
+    function editMaterial(id) {
+      const m = state.materials.find(x => x.id === id);
+      if (!m) return;
+      editingMatId = id;
+      document.getElementById('matName').value = m.name;
+      document.getElementById('matUnit').value = m.unit;
+      document.getElementById('matCost').value = m.cost;
+      syncMatFormMode();
+      document.querySelector('#tabs button[data-tab="master"]').click();
+    }
+
+    function deleteMaterial(id) {
+      const m = state.materials.find(x => x.id === id);
+      if (!m || !confirm(`Hapus bahan "${m.name}"?`)) return;
+      if (editingMatId === id) {
+        editingMatId = null;
+        syncMatFormMode();
+      }
+      state.materials = state.materials.filter(x => x.id !== id);
+      saveState();
+    }
+
+    document.getElementById('matSearch').addEventListener('input', renderMaterials);
+
+    document.getElementById('posCatalog').addEventListener('change', (e) => {
+      const c = state.catalog.find(x => x.id === e.target.value);
+      if (!c) return;
+      document.getElementById('posName').value = c.name;
+      document.getElementById('posHpp').value = c.hpp;
+      document.getElementById('posPrice').value = c.price;
+    });
+
+    document.getElementById('posPreset').addEventListener('change', (e) => {
+      const m = state.materials.find(x => x.id === e.target.value);
+      if (!m) return;
+      document.getElementById('posName').value = m.name;
+      document.getElementById('posHpp').value = m.cost;
+    });
+
+    document.getElementById('addCartBtn').addEventListener('click', () => {
+      const name = document.getElementById('posName').value.trim();
+      const qty = Math.max(1, Number(document.getElementById('posQty').value || 1));
+      const hpp = Number(document.getElementById('posHpp').value || 0);
+      const price = Number(document.getElementById('posPrice').value || 0);
+      if (!name) return;
+      cart.push({ id: Date.now(), name, qty, hpp, price });
+      renderCart();
+    });
+
+    function renderCart() {
+      const body = document.getElementById('cartBody');
+      body.innerHTML = '';
+      let total = 0, profit = 0;
+      cart.forEach((c, i) => {
+        const sub = c.qty * c.price;
+        total += sub;
+        profit += (c.price - c.hpp) * c.qty;
+        body.innerHTML += `<tr><td>${escapeHtml(c.name)}</td><td>${c.qty}</td><td>${fmtRp(sub)}</td><td><button class="danger" onclick="removeCart(${i})">x</button></td></tr>`;
+      });
+      document.getElementById('notaTotal').textContent = fmtRp(total);
+      document.getElementById('notaProfit').textContent = fmtRp(profit);
+    }
+
+    function removeCart(i) { cart.splice(i, 1); renderCart(); }
+    document.getElementById('clearCartBtn').addEventListener('click', () => { cart = []; renderCart(); });
+
+    document.getElementById('saveOrderBtn').addEventListener('click', () => {
+      if (!cart.length) return;
+      const total = cart.reduce((s, c) => s + c.qty * c.price, 0);
+      const cust = document.getElementById('custName').value.trim() || 'Umum';
+      const method = document.getElementById('payMethod').value;
+      const account = method === 'Cash' ? 'Cash' : 'BCA';
+      const y = Number(yearSelect.value);
+      state.transactions.push({
+        id: 't_' + Date.now(),
+        year: y,
+        date: new Date().toISOString().slice(0, 10),
+        type: 'in',
+        account,
+        desc: `POS (${method}) - ${cust}`,
+        amount: total
+      });
+      cart = [];
+      renderCart();
+      saveState();
+    });
+
+    function calcHpp() {
+      const m = state.materials.find(x => x.id === document.getElementById('hppMaterial').value);
+      const usage = Number(document.getElementById('hppUsage').value || 0);
+      const labor = Number(document.getElementById('hppLabor').value || 0);
+      const margin = Number(document.getElementById('hppMargin').value || 0);
+      const hpp = (m ? m.cost * usage : 0) + labor;
+      const sell = hpp * (1 + margin / 100);
+      document.getElementById('hppResult').textContent = fmtRp(Math.round(hpp));
+      document.getElementById('hppSellResult').textContent = fmtRp(Math.round(sell));
+    }
+    ['hppMaterial', 'hppUsage', 'hppLabor', 'hppMargin'].forEach(id => {
+      document.getElementById(id).addEventListener('input', calcHpp);
+    });
+
+    document.getElementById('addTxBtn').addEventListener('click', () => {
+      const type = document.getElementById('txType').value;
+      const account = document.getElementById('txAccount').value;
+      const desc = document.getElementById('txDesc').value.trim() || 'Transaksi';
+      const amount = Number(document.getElementById('txAmount').value || 0);
+      if (amount <= 0) return;
+      state.transactions.push({
+        id: 't_' + Date.now(),
+        year: Number(yearSelect.value),
+        date: new Date().toISOString().slice(0, 10),
+        type, account, desc, amount
+      });
+      document.getElementById('txDesc').value = '';
+      document.getElementById('txAmount').value = '';
+      saveState();
+    });
+
+    function deleteTx(id) {
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      saveState();
+    }
+
+    document.getElementById('saveInitBtn').addEventListener('click', () => {
+      state.openingBalance.BCA = Number(document.getElementById('initBca').value || 0);
+      state.openingBalance.Cash = Number(document.getElementById('initCash').value || 0);
+      saveState();
+    });
+
+    document.getElementById('qrisFileInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.qrisDataUrl = String(reader.result || '');
+        saveState();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('resetQrisBtn').addEventListener('click', () => {
+      state.qrisDataUrl = '';
+      document.getElementById('qrisFileInput').value = '';
+      saveState();
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${storageKey()}.json`;
+      a.click();
+    });
+
+    document.getElementById('importBtn').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(document.getElementById('importArea').value);
+        state = {
+          openingBalance: {
+            BCA: Number(parsed.openingBalance?.BCA ?? 383371),
+            Cash: Number(parsed.openingBalance?.Cash ?? 20000)
+          },
+          catalog: Array.isArray(parsed.catalog) ? parsed.catalog : DEFAULT_CATALOG.map(c => ({ ...c })),
+          materials: Array.isArray(parsed.materials) ? parsed.materials : DEFAULT_MATERIALS.map(m => ({ ...m })),
+          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+          qrisDataUrl: typeof parsed.qrisDataUrl === 'string' ? parsed.qrisDataUrl : ''
+        };
+        saveState();
+      } catch { alert('Format JSON tidak valid.'); }
+    });
+
+    document.getElementById('resetDefaultBtn').addEventListener('click', () => {
+      if (!confirm('Kembalikan daftar bahan baku ke default?')) return;
+      state.materials = DEFAULT_MATERIALS.map(m => ({ ...m }));
+      saveState();
+    });
+
+    document.getElementById('copyLinkBtn').addEventListener('click', () => {
+      const url = `${location.origin}${location.pathname}?toko=${encodeURIComponent(storeInput.value.trim() || 'kreatik-co')}`;
+      navigator.clipboard?.writeText(url);
+      alert('Link disalin: ' + url);
+    });
+
+    storeInput.addEventListener('change', () => {
+      editingCatId = null;
+      editingMatId = null;
+      syncCatFormMode();
+      syncMatFormMode();
+      state = loadState();
+      renderAll();
+    });
+    yearSelect.addEventListener('change', renderAll);
+
+    function renderCatalog() {
+      const q = (document.getElementById('catSearch').value || '').trim().toLowerCase();
+      const filtered = state.catalog.filter(c =>
+        c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q)
+      );
+      const body = document.getElementById('catBody');
+      body.innerHTML = filtered.length
+        ? filtered.map(c => `
+          <tr>
+            <td>${escapeHtml(c.name)}</td>
+            <td>${escapeHtml(c.category)}</td>
+            <td>${fmtRp(c.hpp)}</td>
+            <td>${fmtRp(c.price)}</td>
+            <td class="actions">
+              <button onclick="useCatalogInPos('${c.id}')">Ke POS</button>
+              <button class="ghost" onclick="editCatalog('${c.id}')">Ubah</button>
+              <button class="danger" onclick="deleteCatalog('${c.id}')">Hapus</button>
+            </td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="5" class="muted">Belum ada produk yang cocok.</td></tr>';
+    }
+
+    function renderMaterials() {
+      const q = (document.getElementById('matSearch').value || '').trim().toLowerCase();
+      const filtered = state.materials.filter(m =>
+        m.name.toLowerCase().includes(q) || m.unit.toLowerCase().includes(q)
+      );
+      const matBody = document.getElementById('matBody');
+      matBody.innerHTML = filtered.length
+        ? filtered.map(m => `
+          <tr>
+            <td>${escapeHtml(m.name)}</td>
+            <td>${escapeHtml(m.unit)}</td>
+            <td>${fmtRp(m.cost)}</td>
+            <td class="actions">
+              <button class="ghost" onclick="editMaterial('${m.id}')">Ubah</button>
+              <button class="danger" onclick="deleteMaterial('${m.id}')">Hapus</button>
+            </td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="4" class="muted">Belum ada bahan yang cocok.</td></tr>';
+    }
+
+    function renderAll() {
+      const y = Number(yearSelect.value);
+      document.getElementById('finYearLabel').textContent = y;
+      document.getElementById('initBca').value = state.openingBalance.BCA;
+      document.getElementById('initCash').value = state.openingBalance.Cash;
+      document.getElementById('qrisImg').src = state.qrisDataUrl || DEFAULT_QRIS_SVG;
+
+      renderCatalog();
+      renderMaterials();
+
+      document.getElementById('posCatalog').innerHTML =
+        '<option value="">-- Pilih produk katalog --</option>' +
+        state.catalog.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (${fmtRp(c.price)})</option>`).join('');
+
+      const matOpts = '<option value="">-- Pilih bahan baku --</option>' +
+        state.materials.map(m => `<option value="${m.id}">${escapeHtml(m.name)} (${fmtRp(m.cost)}/${escapeHtml(m.unit)})</option>`).join('');
+      document.getElementById('posPreset').innerHTML = matOpts;
+      document.getElementById('hppMaterial').innerHTML = matOpts;
+
+      let balBca = Number(state.openingBalance.BCA || 0);
+      let balCash = Number(state.openingBalance.Cash || 0);
+      state.transactions
+        .filter(t => Number(t.year) <= y)
+        .forEach(t => {
+          const delta = t.type === 'in' ? Number(t.amount) : -Number(t.amount);
+          if (t.account === 'Cash') balCash += delta;
+          else balBca += delta;
+        });
+
+      document.getElementById('balBca').textContent = fmtRp(balBca);
+      document.getElementById('balCash').textContent = fmtRp(balCash);
+      document.getElementById('balTotal').textContent = fmtRp(balBca + balCash);
+
+      const txYear = state.transactions.filter(t => Number(t.year) === y);
+      document.getElementById('txBody').innerHTML = txYear.map(t => `
+        <tr>
+          <td>${escapeHtml(t.date)}</td>
+          <td>${escapeHtml(t.account)}</td>
+          <td>${t.type === 'in' ? 'Masuk' : 'Keluar'}</td>
+          <td>${escapeHtml(t.desc)}</td>
+          <td>${fmtRp(t.amount)}</td>
+          <td><button class="danger" onclick="deleteTx('${t.id}')">Hapus</button></td>
+        </tr>
+      `).join('');
+
+      calcHpp();
+    }
+
+    syncCatFormMode();
+    syncMatFormMode();
+    renderAll();
+  </script>
+</body>
+</html>
