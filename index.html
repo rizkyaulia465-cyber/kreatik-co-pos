@@ -93,6 +93,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
     th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
     th { color: var(--violet); background: #f7f3fc; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .kpi {
       background: var(--violet);
@@ -102,7 +103,7 @@
       border-left: 5px solid var(--neon);
     }
     .kpi small { color: #d8c8f5; display: block; }
-    .kpi strong { font-size: 1.15rem; color: var(--neon); }
+    .kpi strong { font-size: 1.15rem; color: var(--neon); font-variant-numeric: tabular-nums; }
     .kpi.total-bill {
       background: var(--total-bg);
       border-left-color: #ff6b00;
@@ -126,19 +127,61 @@
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #efe6ff; color: var(--violet); font-size: 0.78rem; font-weight: 700; }
     .status-pill { font-size: 0.82rem; color: var(--violet); background: #f4efff; padding: 6px 10px; border-radius: 8px; margin-bottom: 10px; }
 
+    /* Aksen visual Nota di layar */
+    .nota-banner {
+      background: linear-gradient(135deg, var(--violet) 0%, var(--violet-soft) 100%);
+      color: #fff;
+      border-radius: 12px;
+      padding: 12px 14px;
+      border-bottom: 3px solid var(--neon);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .nota-banner .title { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.3px; }
+    .nota-banner .sub { font-size: 0.75rem; color: #e7def7; }
+    .nota-tag {
+      background: var(--neon);
+      color: var(--violet);
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .nota-meta {
+      background: #f7f3fc;
+      border-left: 4px solid var(--violet);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+    }
+    .nota-thanks {
+      display: none;
+      text-align: center;
+      font-weight: 700;
+      color: var(--violet);
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px dashed #c8bce0;
+    }
+
     /* Template cetak nota 1/4 folio (105mm x 165mm) */
     @page {
       size: 105mm 165mm;
-      margin: 4mm;
+      margin: 3.5mm;
     }
     @media print {
       header, nav, .no-print, .profit-kpi { display: none !important; }
       html, body {
-        width: 97mm;
+        width: 98mm;
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
-        font-size: 8.5pt;
+        font-size: 8pt;
         color: #14002e;
       }
       main {
@@ -149,52 +192,84 @@
       }
       #tab-pos { display: block !important; }
       #notaPreview.card {
-        border: 1px dashed #240054 !important;
+        border: 1.5px solid #240054 !important;
         box-shadow: none !important;
-        border-radius: 4px !important;
-        padding: 6px 7px !important;
+        border-radius: 7px !important;
+        padding: 6px !important;
         width: 100% !important;
       }
-      #notaPreview h2 {
-        font-size: 10.5pt;
-        margin: 0 0 3px;
-        border-bottom: 1.5px solid #240054;
-        padding-bottom: 3px;
+      .nota-banner {
+        background: #240054 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        padding: 7px 8px;
+        border-radius: 6px;
+        border-bottom: 2.5px solid #EFFF00;
+        margin-bottom: 6px;
       }
-      #notaCustInfo { font-size: 7.5pt; margin-bottom: 5px !important; }
-      #notaPreview table { font-size: 7.8pt; }
-      #notaPreview th, #notaPreview td { padding: 3px 2px; }
+      .nota-banner .title { font-size: 10pt; }
+      .nota-banner .sub { font-size: 6.6pt; }
+      .nota-tag {
+        background: #EFFF00 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        font-size: 6.2pt;
+        padding: 2px 6px;
+      }
+      .nota-meta {
+        background: #f5f0fc !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        font-size: 7.2pt;
+        padding: 5px 7px;
+        margin-bottom: 6px;
+      }
+      #notaPreview table { font-size: 7.4pt; }
+      #notaPreview th {
+        background: #ede4fa !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        padding: 3px 3px;
+      }
+      #notaPreview td { padding: 3px 3px; border-bottom: 1px dashed #d6cce8; }
       #notaPreview .kpi-grid {
         grid-template-columns: 1fr !important;
-        gap: 4px !important;
         margin-top: 6px !important;
         margin-bottom: 6px !important;
       }
       #notaPreview .kpi.total-bill {
-        background: #240054 !important;
+        background: #1d0044 !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
-        border-radius: 5px;
-        padding: 5px 7px;
+        border-radius: 6px;
+        padding: 6px 8px;
         border-left: 4px solid #ff6b00;
       }
-      #notaPreview .kpi.total-bill small { color: #fff3d6 !important; font-size: 7pt; }
+      #notaPreview .kpi.total-bill small { color: #fff3d6 !important; font-size: 6.8pt; }
       #notaPreview .kpi.total-bill strong { color: #EFFF00 !important; font-size: 10.5pt; }
       #notaPreview .pay-box {
         gap: 6px;
-        align-items: flex-start;
-        border-top: 1px dashed #b9acd1;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px dashed #240054;
         padding-top: 5px;
       }
-      #notaPreview .badge { font-size: 6.8pt; padding: 1px 5px; }
-      #notaPreview p { font-size: 7.5pt; }
+      #notaPreview .badge {
+        background: #efe6ff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        font-size: 6.5pt;
+        padding: 1px 5px;
+      }
+      #notaPreview p { font-size: 7.2pt; }
       #notaPreview .qris-frame {
-        width: 78px;
+        width: 72px;
         padding: 3px;
         border-width: 1px;
         border-radius: 5px;
       }
-      #notaPreview .qris-frame .muted { font-size: 5.8pt !important; line-height: 1.15; margin-top: 2px !important; }
+      #notaPreview .qris-frame .muted { font-size: 5.5pt !important; line-height: 1.15; margin-top: 2px !important; }
+      .nota-thanks { display: block; font-size: 7pt; }
     }
   </style>
 </head>
@@ -244,7 +319,7 @@
         </div>
 
         <table style="margin-top:12px">
-          <thead><tr><th>Item</th><th>Qty</th><th>Harga</th><th>Subtotal</th><th></th></tr></thead>
+          <thead><tr><th>Item</th><th>Qty</th><th class="num">Harga</th><th class="num">Subtotal</th><th></th></tr></thead>
           <tbody id="cartBody"></tbody>
         </table>
 
@@ -265,20 +340,26 @@
       </div>
 
       <div class="card" id="notaPreview">
-        <h2>Nota Pelanggan — kreatik.co</h2>
-        <div class="muted" id="notaCustInfo" style="margin-bottom:10px">Pelanggan: Umum</div>
+        <div class="nota-banner">
+          <div>
+            <div class="title">kreatik.co</div>
+            <div class="sub">Percetakan • Undangan Digital • Desain</div>
+          </div>
+          <div class="nota-tag" id="notaStamp">NOTA • —</div>
+        </div>
+        <div class="nota-meta" id="notaCustInfo">Pelanggan: Umum • Bayar: BCA</div>
         <table>
-          <thead><tr><th>Item</th><th>Qty</th><th>Subtotal</th></tr></thead>
+          <thead><tr><th>Item</th><th>Qty</th><th class="num">Subtotal</th></tr></thead>
           <tbody id="notaBody"></tbody>
         </table>
-        <div class="kpi-grid" style="margin-top:14px">
+        <div class="kpi-grid" style="margin-top:12px">
           <div class="kpi total-bill"><small>Total Tagihan</small><strong id="notaTotal">Rp 0</strong></div>
           <div class="kpi profit-kpi"><small>Estimasi Laba</small><strong id="notaProfit">Rp 0</strong></div>
         </div>
         <div class="pay-box">
           <div>
             <div class="badge">Transfer Bank</div>
-            <p style="margin:6px 0 2px"><strong>BCA — 7815679440</strong></p>
+            <p style="margin:5px 0 2px"><strong>BCA — 7815679440</strong></p>
             <p class="muted" style="margin:0">a.n. Rizky Aulia Rahmah</p>
           </div>
           <div class="qris-frame">
@@ -286,6 +367,7 @@
             <div class="muted" style="margin-top:6px;font-size:0.75rem">KREATIK.CO, DIGITAL & KREATIF<br>NMID: ID1026582643338</div>
           </div>
         </div>
+        <div class="nota-thanks">Terima kasih sudah order di Kreatik.co ✨</div>
       </div>
     </section>
 
@@ -625,6 +707,13 @@
       qrisImgEl.src = state.qrisDataUrl || QRIS_REPO_PATH;
     }
 
+    function updateNotaStamp() {
+      const now = new Date();
+      const tgl = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: '2-digit' });
+      const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('notaStamp').textContent = `NOTA • ${tgl} ${jam}`;
+    }
+
     document.querySelectorAll('#tabs button').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('active'));
@@ -812,6 +901,7 @@
 
     document.getElementById('custName').addEventListener('input', renderCart);
     document.getElementById('custWa').addEventListener('input', renderCart);
+    document.getElementById('payMethod').addEventListener('change', renderCart);
 
     function renderCart() {
       const body = document.getElementById('cartBody');
@@ -823,19 +913,24 @@
         const sub = c.qty * c.price;
         total += sub;
         profit += (c.price - c.hpp) * c.qty;
-        body.innerHTML += `<tr><td>${escapeHtml(c.name)}</td><td>${c.qty}</td><td>${fmtRp(sub)}</td><td>${fmtRp(sub)}</td><td><button class="danger" onclick="removeCart(${i})">x</button></td></tr>`;
-        notaBody.innerHTML += `<tr><td>${escapeHtml(c.name)}</td><td>${c.qty}</td><td>${fmtRp(sub)}</td></tr>`;
+        body.innerHTML += `<tr><td>${escapeHtml(c.name)}</td><td>${c.qty}</td><td class="num">${fmtRp(c.price)}</td><td class="num">${fmtRp(sub)}</td><td><button class="danger" onclick="removeCart(${i})">x</button></td></tr>`;
+        notaBody.innerHTML += `<tr><td>${escapeHtml(c.name)}</td><td>${c.qty}</td><td class="num">${fmtRp(sub)}</td></tr>`;
       });
       const cust = document.getElementById('custName').value.trim() || 'Umum';
       const wa = document.getElementById('custWa').value.trim();
-      document.getElementById('notaCustInfo').textContent = `Pelanggan: ${cust}${wa ? ' • WA: ' + wa : ''}`;
+      const pay = document.getElementById('payMethod').value;
+      updateNotaStamp();
+      document.getElementById('notaCustInfo').textContent = `Pelanggan: ${cust}${wa ? ' • WA: ' + wa : ''} • Bayar: ${pay}`;
       document.getElementById('notaTotal').textContent = fmtRp(total);
       document.getElementById('notaProfit').textContent = fmtRp(profit);
     }
 
     function removeCart(i) { cart.splice(i, 1); renderCart(); }
     document.getElementById('clearCartBtn').addEventListener('click', () => { cart = []; renderCart(); });
-    document.getElementById('printNotaBtn').addEventListener('click', () => window.print());
+    document.getElementById('printNotaBtn').addEventListener('click', () => {
+      updateNotaStamp();
+      window.print();
+    });
 
     document.getElementById('saveOrderBtn').addEventListener('click', () => {
       if (!cart.length) return alert('Keranjang nota masih kosong.');
