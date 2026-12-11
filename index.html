@@ -363,6 +363,7 @@
         <div class="kpi"><small>Total Kas (BCA + Cash)</small><strong id="balTotal">Rp 0</strong></div>
       </div>
       <div class="row-form">
+        <input id="txDate" type="date" aria-label="Tanggal transaksi" />
         <select id="txType"><option value="in">Pemasukan</option><option value="out">Pengeluaran</option></select>
         <select id="txAccount"><option value="BCA">BCA</option><option value="Cash">Cash</option></select>
         <input id="txDesc" placeholder="Keterangan" />
@@ -422,7 +423,7 @@
 
     const DEFAULT_QRIS_SVG =
       'data:image/svg+xml;utf8,' + encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/200/svg" width="210" height="210" viewBox="0 0 210 210">' +
+        '<svg xmlns="http://www.w3.org/2000/svg" width="210" height="210" viewBox="0 0 210 210">' +
         '<rect width="210" height="210" fill="#ffffff"/>' +
         '<rect x="14" y="14" width="48" height="48" fill="#240054"/>' +
         '<rect x="148" y="14" width="48" height="48" fill="#240054"/>' +
@@ -430,6 +431,18 @@
         '<text x="105" y="110" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#240054">QRIS KREATIK.CO</text>' +
         '</svg>'
       );
+
+    function getLocalDateStr(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function syncTxDateDefault() {
+      const el = document.getElementById('txDate');
+      if (el && !el.value) el.value = getLocalDateStr();
+    }
 
     function unitCost(m) {
       const qty = Math.max(0.01, Number(m.packQty || 1));
@@ -791,7 +804,6 @@
     async function downloadNotaJpg() {
       updateNotaStamp();
 
-      // Muat QRIS dulu agar rasio lebar:tinggi aslinya diketahui pasti
       const qrisSrc = state.qrisDataUrl || QRIS_REPO_PATH;
       let qrisImg = await loadImageForCanvas(qrisSrc);
       if (!qrisImg) qrisImg = await loadImageForCanvas(DEFAULT_QRIS_SVG);
@@ -810,7 +822,6 @@
 
       const itemRows = cart.map(c => ({ name: c.name, qty: c.qty, sub: fmtRp(c.qty * c.price) }));
 
-      // Hitung baris item & tinggi total kanvas secara presisi
       const probe = document.createElement('canvas').getContext('2d');
       probe.font = '500 21px system-ui, -apple-system, sans-serif';
       const parsedItems = itemRows.map(r => ({
@@ -826,7 +837,7 @@
           yCursor += r.lines.length * 28 + 20;
         }
       }
-      yCursor += 12 + 92 + 24 + 20; // sampai awal area pembayaran
+      yCursor += 12 + 92 + 24 + 20;
       const payBlockH = Math.max(150, qrisFrameH + 46);
       const H = yCursor + payBlockH + 64 + pad;
 
@@ -835,14 +846,12 @@
       canvas.height = H;
       const ctx = canvas.getContext('2d');
 
-      // Latar putih & bingkai luar
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, W, H);
       ctx.strokeStyle = '#240054';
       ctx.lineWidth = 6;
       ctx.strokeRect(10, 10, W - 20, H - 20);
 
-      // Banner Header
       ctx.fillStyle = '#240054';
       ctx.fillRect(pad, pad, contentW, 110);
       ctx.fillStyle = '#EFFF00';
@@ -862,7 +871,6 @@
       ctx.fillStyle = '#240054';
       ctx.fillText(stampText, W - pad - badgeW, pad + 47);
 
-      // Info Pelanggan
       let y = pad + 134;
       ctx.fillStyle = '#f7f3fc';
       ctx.fillRect(pad, y, contentW, 52);
@@ -871,7 +879,6 @@
       ctx.font = '600 20px system-ui, -apple-system, sans-serif';
       ctx.fillText(document.getElementById('notaCustInfo')?.textContent || 'Pelanggan: Umum', pad + 20, y + 33);
 
-      // Header Tabel
       y += 72;
       ctx.fillStyle = '#ede4fa';
       ctx.fillRect(pad, y, contentW, 40);
@@ -883,7 +890,6 @@
       ctx.fillText('Subtotal', pad + contentW - 12, y + 27);
       ctx.textAlign = 'left';
 
-      // Baris Item
       y += 46;
       ctx.font = '500 21px system-ui, -apple-system, sans-serif';
       if (!parsedItems.length) {
@@ -910,7 +916,6 @@
         }
       }
 
-      // Total Tagihan
       y += 12;
       ctx.fillStyle = '#1d0044';
       ctx.fillRect(pad, y, contentW, 92);
@@ -923,7 +928,6 @@
       ctx.font = '800 34px system-ui, -apple-system, sans-serif';
       ctx.fillText(document.getElementById('notaTotal')?.textContent || 'Rp 0', pad + 24, y + 74);
 
-      // Garis Putus Pembayaran
       y += 116;
       ctx.strokeStyle = '#240054';
       ctx.setLineDash([6, 6]);
@@ -933,7 +937,6 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Kolom Kiri (BCA)
       y += 20;
       ctx.fillStyle = '#efe6ff';
       ctx.fillRect(pad, y, 150, 30);
@@ -946,7 +949,6 @@
       ctx.font = '500 19px system-ui, -apple-system, sans-serif';
       ctx.fillText('a.n. Rizky Aulia Rahmah', pad, y + 100);
 
-      // Kolom Kanan (QRIS Proporsional Penuh)
       const qx = W - pad - qrisFrameW;
       ctx.strokeStyle = '#240054';
       ctx.lineWidth = 3;
@@ -960,7 +962,6 @@
       ctx.fillText('KREATIK.CO • ID1026582643338', qx + qrisFrameW / 2, y + qrisFrameH + 22);
       ctx.textAlign = 'left';
 
-      // Footer
       const footerY = H - pad - 10;
       ctx.fillStyle = '#240054';
       ctx.font = '700 21px system-ui, -apple-system, sans-serif';
@@ -986,7 +987,16 @@
       const total = cart.reduce((s, c) => s + c.qty * c.price, 0);
       const cust = document.getElementById('custName').value.trim() || 'Umum';
       const method = document.getElementById('payMethod').value;
-      state.transactions.push({ id: 't_' + Date.now(), year: Number(yearSelect.value), date: new Date().toISOString().slice(0, 10), type: 'in', account: method === 'Cash' ? 'Cash' : 'BCA', desc: `POS (${method}) - ${cust}`, amount: total });
+      const localDate = getLocalDateStr();
+      state.transactions.push({
+        id: 't_' + Date.now(),
+        year: Number(localDate.slice(0, 4)) || Number(yearSelect.value),
+        date: localDate,
+        type: 'in',
+        account: method === 'Cash' ? 'Cash' : 'BCA',
+        desc: `POS (${method}) - ${cust}`,
+        amount: total
+      });
       cart = []; renderCart(); saveState(); alert('Transaksi tersimpan ke Keuangan.');
     });
 
@@ -1012,11 +1022,19 @@
     });
 
     document.getElementById('addTxBtn').addEventListener('click', () => {
-      const type = document.getElementById('txType').value, account = document.getElementById('txAccount').value;
-      const desc = document.getElementById('txDesc').value.trim() || 'Transaksi', amount = Number(document.getElementById('txAmount').value || 0);
+      const dateEl = document.getElementById('txDate');
+      const date = (dateEl?.value || '').trim() || getLocalDateStr();
+      const type = document.getElementById('txType').value;
+      const account = document.getElementById('txAccount').value;
+      const desc = document.getElementById('txDesc').value.trim() || 'Transaksi';
+      const amount = Number(document.getElementById('txAmount').value || 0);
       if (amount <= 0) return;
-      state.transactions.push({ id: 't_' + Date.now(), year: Number(yearSelect.value), date: new Date().toISOString().slice(0, 10), type, account, desc, amount });
-      document.getElementById('txDesc').value = ''; document.getElementById('txAmount').value = ''; saveState();
+      const txYear = Number(date.slice(0, 4)) || Number(yearSelect.value);
+      state.transactions.push({ id: 't_' + Date.now(), year: txYear, date, type, account, desc, amount });
+      document.getElementById('txDesc').value = '';
+      document.getElementById('txAmount').value = '';
+      if (dateEl) dateEl.value = getLocalDateStr();
+      saveState();
     });
 
     function deleteTx(id) { state.transactions = state.transactions.filter(t => t.id !== id); saveState(); }
@@ -1071,6 +1089,7 @@
       const y = Number(yearSelect.value);
       document.getElementById('finYearLabel').textContent = y;
       document.getElementById('initBca').value = state.openingBalance.BCA; document.getElementById('initCash').value = state.openingBalance.Cash;
+      syncTxDateDefault();
       syncQrisImage(); renderCatalog(); renderMaterials(); renderCart();
 
       document.getElementById('posCatalogSelect').innerHTML = '<option value="">-- Pilih dari Katalog --</option>' + state.catalog.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (${fmtRp(c.price)})</option>`).join('');
