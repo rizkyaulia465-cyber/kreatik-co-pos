@@ -70,8 +70,9 @@
       cursor: pointer; font-weight: 700; border: none; background: var(--neon); color: var(--violet);
       transition: transform 0.12s ease, filter 0.12s ease;
     }
-    button:hover { filter: brightness(0.98); }
-    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.65; cursor: wait; }
+    button:hover:not(:disabled) { filter: brightness(0.98); }
+    button:active:not(:disabled) { transform: scale(0.98); }
     button.secondary { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.22); }
     button.ghost { background: #f2ecfc; color: var(--violet); border: 1px solid var(--border); }
     button.danger { background: #fee2e2; color: var(--danger); }
@@ -148,7 +149,6 @@
     }
     .logo-preview-box img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }
 
-    /* Nota modern, minimalis & eye-catching */
     #notaPreview.nota-sheet {
       position: relative;
       background: #ffffff;
@@ -287,7 +287,6 @@
   </nav>
 
   <main>
-    <!-- FILTER & LAPORAN (Hanya tampil di Dashboard & Keuangan) -->
     <div id="sharedFinanceTop" class="no-print">
       <section class="card" id="globalFilterCard">
         <div class="card-head">
@@ -315,9 +314,9 @@
           <input id="searchInput" placeholder="Cari keterangan..." />
         </div>
         <div class="actions">
-          <button id="excelReportBtn">Unduh Laporan (.xlsx)</button>
-          <button class="ghost" id="csvBtn">Unduh CSV</button>
-          <button class="ghost" id="printReportBtn">Cetak / PDF Laporan</button>
+          <button id="excelReportBtn" type="button">Unduh Laporan (.xlsx)</button>
+          <button class="ghost" id="csvBtn" type="button">Unduh CSV</button>
+          <button class="ghost" id="printReportBtn" type="button">Cetak / PDF Laporan</button>
         </div>
       </section>
 
@@ -604,6 +603,12 @@
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const unitCost = (m) => Number(m.packPrice || 0) / Math.max(0.01, Number(m.packQty || 1));
 
+    const monthSelect = document.getElementById('monthSelect');
+    const accountSelect = document.getElementById('accountSelect');
+    const typeSelect = document.getElementById('typeSelect');
+    const searchInput = document.getElementById('searchInput');
+    const excelReportBtn = document.getElementById('excelReportBtn');
+
     const urlParams = new URLSearchParams(location.search);
     const storeInput = document.getElementById('storeCode');
     if (urlParams.get('toko')) storeInput.value = urlParams.get('toko');
@@ -848,8 +853,8 @@
     }
 
     function getFilteredTx() {
-      const y = Number(yearSelect.value), m = document.getElementById('monthSelect').value, acc = document.getElementById('accountSelect').value, type = document.getElementById('typeSelect').value;
-      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const y = Number(yearSelect.value), m = monthSelect.value, acc = accountSelect.value, type = typeSelect.value;
+      const q = (searchInput.value || '').trim().toLowerCase();
       return activeTxList().filter(t => {
         if (Number(t.year || String(t.date || '').slice(0, 4)) !== y) return false;
         if (m !== 'all' && String(t.date || '').slice(5, 7) !== m) return false;
@@ -928,6 +933,20 @@
       ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
     }
 
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 1500);
+    }
+
     document.getElementById('downloadJpgBtn').addEventListener('click', async () => {
       updateNotaStamp();
       let qrisImg = await loadImg(state.qrisDataUrl || QRIS_REPO_PATH);
@@ -1002,7 +1021,9 @@
       ctx.fillText('KREATIK.CO • ID1026582643338', qx + (qW + 16) / 2, y + qH + 38);
       ctx.fillStyle = '#240054'; ctx.font = '700 20px system-ui,sans-serif'; ctx.fillText('Terima kasih sudah order di Kreatik.co', W / 2, H - pad - 12); ctx.textAlign = 'left';
 
-      const a = document.createElement('a'); a.href = canvas.toDataURL('image/jpeg', 0.93); a.download = `nota-${tokoKey()}-${getLocalDateStr()}.jpg`; a.click();
+      canvas.toBlob((blob) => {
+        if (blob) triggerBlobDownload(blob, `nota-${tokoKey()}-${getLocalDateStr()}.jpg`);
+      }, 'image/jpeg', 0.93);
     });
 
     // Finance (Tambah & Edit)
@@ -1111,7 +1132,7 @@
       saveState();
     });
     resetQrisBtn.addEventListener('click', () => { state.qrisDataUrl = ''; qrisFileInput.value = ''; saveState(); });
-    exportJsonBtn.addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = `${storageKey()}.json`; a.click(); });
+    exportJsonBtn.addEventListener('click', () => { triggerBlobDownload(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), `${storageKey()}.json`); });
     forcePushBtn.addEventListener('click', async () => { state.updatedAt = new Date().toISOString(); const ok = await pushCloud(); alert(ok ? 'Cloud berhasil ditimpa.' : 'Gagal kirim ke Cloud.'); });
     importJsonBtn.addEventListener('click', () => { try { const p = JSON.parse(importArea.value); state = { ...defaultState(), ...p, transactions: Array.isArray(p.transactions) ? p.transactions.map(normalizeTx) : [], openingBalance: { BCA: Number(p.openingBalance?.BCA ?? 383371), Cash: Number(p.openingBalance?.Cash ?? 20000) } }; saveState(); } catch { alert('JSON tidak valid.'); } });
 
@@ -1124,15 +1145,11 @@
         ['Tanggal', 'Akun', 'Jenis', 'Keterangan', 'Nominal'].map(escCsv).join(','),
         ...rows.map(t => [t.date, t.account, t.type === 'in' ? 'Masuk' : 'Keluar', t.desc, Number(t.amount || 0)].map(escCsv).join(','))
       ];
-      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `Laporan-${toko}-${y}.csv`;
-      a.click();
+      triggerBlobDownload(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' }), `Laporan-${toko}-${y}.csv`);
     }
 
     function downloadXlsxSheetJsFallback(y, rows, toko, monthly, sumIn, sumOut) {
-      if (typeof XLSX === 'undefined') { downloadCsvFallback(); return; }
+      if (typeof XLSX === 'undefined') { downloadCsvFallback(); return false; }
       const wb = XLSX.utils.book_new();
       const wsDash = XLSX.utils.aoa_to_sheet([
         ['Toko', toko, 'Tahun', y],
@@ -1148,7 +1165,9 @@
       ]);
       XLSX.utils.book_append_sheet(wb, wsDash, `Dashboard ${y}`);
       XLSX.utils.book_append_sheet(wb, wsTx, `Transaksi ${y}`);
-      XLSX.writeFile(wb, `Laporan-${toko}-${y}.xlsx`);
+      const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      triggerBlobDownload(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Kreatik-Laporan-${toko}-${y}.xlsx`);
+      return true;
     }
 
     const IDR_FMT = '"Rp "#,##0;-"Rp "#,##0;"Rp 0"';
@@ -1160,6 +1179,10 @@
     };
 
     excelReportBtn.addEventListener('click', async () => {
+      const origText = excelReportBtn.textContent;
+      excelReportBtn.disabled = true;
+      excelReportBtn.textContent = 'Menyiapkan...';
+
       const y = Number(yearSelect.value);
       const rows = getFilteredTx();
       const toko = tokoKey();
@@ -1195,242 +1218,237 @@
         if (t.type === 'in') g.in += Number(t.amount || 0); else g.out += Number(t.amount || 0);
       });
 
-      if (typeof ExcelJS === 'undefined') {
-        downloadXlsxSheetJsFallback(y, rows, toko, monthly, sumIn, sumOut);
-        return;
-      }
-
-      const wb = new ExcelJS.Workbook();
-      wb.creator = 'Kreatik.co';
-      wb.created = new Date();
-
-      // --- SHEET 1: DASHBOARD ---
-      const ws = wb.addWorksheet(`Dashboard ${y}`, { views: [{ showGridLines: true, state: 'frozen', ySplit: 3 }] });
-      ws.columns = [
-        { width: 22 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 20 }
-      ];
-
-      ws.mergeCells('A1:E1');
-      const titleCell = ws.getCell('A1');
-      titleCell.value = `KREATIK.CO — DASHBOARD & LAPORAN KEUANGAN (${toko.toUpperCase()})`;
-      titleCell.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FFEFFF00' } };
-      titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF12002C' } };
-      titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-      ws.getRow(1).height = 34;
-
-      ws.mergeCells('A2:E2');
-      const subCell = ws.getCell('A2');
-      subCell.value = `Tahun ${y}  •  Diekspor ${new Date().toLocaleString('id-ID')}  •  Filter: ${monthSelect.options[monthSelect.selectedIndex].text} / ${accountSelect.value} / ${typeSelect.value}`;
-      subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FFE6DCF8' } };
-      subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF240054' } };
-      subCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-      ws.getRow(2).height = 20;
-      ws.getRow(3).height = 10;
-
-      // KPI Cards (Baris 4-5)
-      const kpiRow1 = [
-        { label: 'TOTAL KAS', val: bBca + bCash, accent: 'FFEFFF00' },
-        { label: 'SALDO BCA', val: bBca, accent: 'FFFFFFFF' },
-        { label: 'SALDO CASH', val: bCash, accent: 'FFFFB380' },
-        { label: 'PEMASUKAN (FILTER)', val: sumIn, accent: 'FF86EFAC' },
-        { label: 'PENGELUARAN (FILTER)', val: sumOut, accent: 'FFFCA5A5' }
-      ];
-      ws.getRow(4).height = 18;
-      ws.getRow(5).height = 28;
-      kpiRow1.forEach((k, i) => {
-        const col = i + 1;
-        const cLbl = ws.getCell(4, col);
-        cLbl.value = k.label;
-        cLbl.font = { name: 'Calibri', size: 9, bold: true, color: { argb: 'FFD8CBF2' } };
-        cLbl.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF240054' } };
-        cLbl.alignment = { vertical: 'middle', horizontal: 'center' };
-        cLbl.border = thinBorder;
-
-        const cVal = ws.getCell(5, col);
-        cVal.value = k.val;
-        cVal.numFmt = IDR_FMT;
-        cVal.font = { name: 'Calibri', size: 13, bold: true, color: { argb: k.accent } };
-        cVal.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF12002C' } };
-        cVal.alignment = { vertical: 'middle', horizontal: 'center' };
-        cVal.border = thinBorder;
-      });
-
-      ws.getRow(6).height = 14;
-
-      // Tabel Komposisi Akun
-      const secAcc = ws.getCell('A7');
-      secAcc.value = 'KOMPOSISI KAS & SALDO AKUN';
-      secAcc.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF240054' } };
-      ws.getRow(7).height = 22;
-
-      const accHeaders = ['Akun', 'Saldo Awal', 'Masuk', 'Keluar', 'Saldo Akhir'];
-      const hAccRow = ws.getRow(8);
-      hAccRow.height = 24;
-      accHeaders.forEach((h, i) => {
-        const cell = hAccRow.getCell(i + 1);
-        cell.value = h;
-        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFEFFF00' } };
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF240054' } };
-        cell.alignment = { vertical: 'middle', horizontal: i === 0 ? 'left' : 'right' };
-        cell.border = thinBorder;
-      });
-
-      ['BCA', 'Cash'].forEach((k, idx) => {
-        const rNum = 9 + idx;
-        const g = accS[k];
-        const row = ws.getRow(rNum);
-        row.height = 22;
-        row.getCell(1).value = k;
-        row.getCell(2).value = g.open;
-        row.getCell(3).value = g.in;
-        row.getCell(4).value = g.out;
-        row.getCell(5).value = { formula: `B${rNum}+C${rNum}-D${rNum}` };
-        for (let c = 1; c <= 5; c++) {
-          const cell = row.getCell(c);
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx % 2 === 0 ? 'FFFFFFFF' : 'FFFAF8FF' } };
-          cell.border = thinBorder;
-          cell.alignment = { vertical: 'middle', horizontal: c === 1 ? 'left' : 'right' };
-          cell.font = { name: 'Calibri', size: 10, bold: c === 1 || c === 5, color: { argb: c === 3 ? 'FF15803D' : c === 4 ? 'FFB91C1C' : 'FF181024' } };
-          if (c > 1) cell.numFmt = IDR_FMT;
+      try {
+        if (typeof ExcelJS === 'undefined' || !ExcelJS.Workbook) {
+          if (!downloadXlsxSheetJsFallback(y, rows, toko, monthly, sumIn, sumOut)) downloadCsvFallback();
+          return;
         }
-      });
 
-      ws.getRow(11).height = 14;
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'Kreatik.co';
+        wb.created = new Date();
 
-      // Tabel Rekap Bulanan
-      const secMon = ws.getCell('A12');
-      secMon.value = `REKAP ARUS KAS BULANAN (${y})`;
-      secMon.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF240054' } };
-      ws.getRow(12).height = 22;
+        const ws = wb.addWorksheet(`Dashboard ${y}`, { views: [{ showGridLines: true, state: 'frozen', ySplit: 3 }] });
+        ws.columns = [{ width: 22 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 20 }];
 
-      const mHeaders = ['Bulan', 'Pemasukan', 'Pengeluaran', 'Selisih', '% Kontribusi'];
-      const hMonRow = ws.getRow(13);
-      hMonRow.height = 24;
-      mHeaders.forEach((h, i) => {
-        const cell = hMonRow.getCell(i + 1);
-        cell.value = h;
-        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFEFFF00' } };
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF240054' } };
-        cell.alignment = { vertical: 'middle', horizontal: i === 0 ? 'left' : 'right' };
-        cell.border = thinBorder;
-      });
+        ws.mergeCells('A1:E1');
+        const titleCell = ws.getCell('A1');
+        titleCell.value = `KREATIK.CO — DASHBOARD & LAPORAN KEUANGAN (${toko.toUpperCase()})`;
+        titleCell.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FFEFFF00' } };
+        titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF12002C' } };
+        titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        ws.getRow(1).height = 34;
 
-      const monthEntries = Object.entries(MONTHS_FULL);
-      monthEntries.forEach(([m, lbl], idx) => {
-        const rNum = 14 + idx;
-        const r = monthly[m];
-        const row = ws.getRow(rNum);
-        row.height = 21;
-        row.getCell(1).value = lbl;
-        row.getCell(2).value = Number(r.in || 0);
-        row.getCell(3).value = Number(r.out || 0);
-        row.getCell(4).value = { formula: `B${rNum}-C${rNum}` };
-        row.getCell(5).value = { formula: `IF($B$26=0,0,B${rNum}/$B$26)` };
+        ws.mergeCells('A2:E2');
+        const subCell = ws.getCell('A2');
+        subCell.value = `Tahun ${y}  •  Diekspor ${new Date().toLocaleString('id-ID')}  •  Filter: ${monthSelect.options[monthSelect.selectedIndex].text} / ${accountSelect.value} / ${typeSelect.value}`;
+        subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FFE6DCF8' } };
+        subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF240054' } };
+        subCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        ws.getRow(2).height = 20;
+        ws.getRow(3).height = 10;
+
+        const kpiRow1 = [
+          { label: 'TOTAL KAS', val: bBca + bCash, accent: 'FFEFFF00' },
+          { label: 'SALDO BCA', val: bBca, accent: 'FFFFFFFF' },
+          { label: 'SALDO CASH', val: bCash, accent: 'FFFFB380' },
+          { label: 'PEMASUKAN (FILTER)', val: sumIn, accent: 'FF86EFAC' },
+          { label: 'PENGELUARAN (FILTER)', val: sumOut, accent: 'FFFCA5A5' }
+        ];
+        ws.getRow(4).height = 18;
+        ws.getRow(5).height = 28;
+        kpiRow1.forEach((k, i) => {
+          const col = i + 1;
+          const cLbl = ws.getCell(4, col);
+          cLbl.value = k.label;
+          cLbl.font = { name: 'Calibri', size: 9, bold: true, color: { argb: 'FFD8CBF2' } };
+          cLbl.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF240054' } };
+          cLbl.alignment = { vertical: 'middle', horizontal: 'center' };
+          cLbl.border = thinBorder;
+
+          const cVal = ws.getCell(5, col);
+          cVal.value = k.val;
+          cVal.numFmt = IDR_FMT;
+          cVal.font = { name: 'Calibri', size: 13, bold: true, color: { argb: k.accent } };
+          cVal.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF12002C' } };
+          cVal.alignment = { vertical: 'middle', horizontal: 'center' };
+          cVal.border = thinBorder;
+        });
+
+        ws.getRow(6).height = 14;
+        const secAcc = ws.getCell('A7');
+        secAcc.value = 'KOMPOSISI KAS & SALDO AKUN';
+        secAcc.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF240054' } };
+        ws.getRow(7).height = 22;
+
+        const hAccRow = ws.getRow(8);
+        hAccRow.height = 24;
+        ['Akun', 'Saldo Awal', 'Masuk', 'Keluar', 'Saldo Akhir'].forEach((h, i) => {
+          const cell = hAccRow.getCell(i + 1);
+          cell.value = h;
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFEFFF00' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF240054' } };
+          cell.alignment = { vertical: 'middle', horizontal: i === 0 ? 'left' : 'right' };
+          cell.border = thinBorder;
+        });
+
+        ['BCA', 'Cash'].forEach((k, idx) => {
+          const rNum = 9 + idx;
+          const g = accS[k];
+          const row = ws.getRow(rNum);
+          row.height = 22;
+          row.getCell(1).value = k;
+          row.getCell(2).value = g.open;
+          row.getCell(3).value = g.in;
+          row.getCell(4).value = g.out;
+          row.getCell(5).value = { formula: `B${rNum}+C${rNum}-D${rNum}` };
+          for (let c = 1; c <= 5; c++) {
+            const cell = row.getCell(c);
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx % 2 === 0 ? 'FFFFFFFF' : 'FFFAF8FF' } };
+            cell.border = thinBorder;
+            cell.alignment = { vertical: 'middle', horizontal: c === 1 ? 'left' : 'right' };
+            cell.font = { name: 'Calibri', size: 10, bold: c === 1 || c === 5, color: { argb: c === 3 ? 'FF15803D' : c === 4 ? 'FFB91C1C' : 'FF181024' } };
+            if (c > 1) cell.numFmt = IDR_FMT;
+          }
+        });
+
+        ws.getRow(11).height = 14;
+        const secMon = ws.getCell('A12');
+        secMon.value = `REKAP ARUS KAS BULANAN (${y})`;
+        secMon.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF240054' } };
+        ws.getRow(12).height = 22;
+
+        const hMonRow = ws.getRow(13);
+        hMonRow.height = 24;
+        ['Bulan', 'Pemasukan', 'Pengeluaran', 'Selisih', '% Kontribusi'].forEach((h, i) => {
+          const cell = hMonRow.getCell(i + 1);
+          cell.value = h;
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFEFFF00' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF240054' } };
+          cell.alignment = { vertical: 'middle', horizontal: i === 0 ? 'left' : 'right' };
+          cell.border = thinBorder;
+        });
+
+        const monthEntries = Object.entries(MONTHS_FULL);
+        const totRowNum = 14 + monthEntries.length; // 26
+        monthEntries.forEach(([m, lbl], idx) => {
+          const rNum = 14 + idx;
+          const r = monthly[m];
+          const row = ws.getRow(rNum);
+          row.height = 21;
+          row.getCell(1).value = lbl;
+          row.getCell(2).value = Number(r.in || 0);
+          row.getCell(3).value = Number(r.out || 0);
+          row.getCell(4).value = { formula: `B${rNum}-C${rNum}` };
+          row.getCell(5).value = { formula: `IF($B$${totRowNum}=0,0,B${rNum}/$B$${totRowNum})` };
+          for (let c = 1; c <= 5; c++) {
+            const cell = row.getCell(c);
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx % 2 === 0 ? 'FFFFFFFF' : 'FFFAF8FF' } };
+            cell.border = thinBorder;
+            cell.alignment = { vertical: 'middle', horizontal: c === 1 ? 'left' : 'right' };
+            cell.font = { name: 'Calibri', size: 10, bold: c === 4, color: { argb: c === 2 ? 'FF15803D' : c === 3 ? 'FFB91C1C' : 'FF181024' } };
+            if (c >= 2 && c <= 4) cell.numFmt = IDR_FMT;
+            if (c === 5) cell.numFmt = '0.0%';
+          }
+        });
+
+        const totRow = ws.getRow(totRowNum);
+        totRow.height = 25;
+        totRow.getCell(1).value = 'TOTAL TAHUNAN';
+        totRow.getCell(2).value = { formula: `SUM(B14:B${totRowNum - 1})` };
+        totRow.getCell(3).value = { formula: `SUM(C14:C${totRowNum - 1})` };
+        totRow.getCell(4).value = { formula: `SUM(D14:D${totRowNum - 1})` };
+        totRow.getCell(5).value = { formula: `SUM(E14:E${totRowNum - 1})` };
         for (let c = 1; c <= 5; c++) {
-          const cell = row.getCell(c);
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx % 2 === 0 ? 'FFFFFFFF' : 'FFFAF8FF' } };
+          const cell = totRow.getCell(c);
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF12002C' } };
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFEFFF00' } };
           cell.border = thinBorder;
           cell.alignment = { vertical: 'middle', horizontal: c === 1 ? 'left' : 'right' };
-          cell.font = { name: 'Calibri', size: 10, bold: c === 4, color: { argb: c === 2 ? 'FF15803D' : c === 3 ? 'FFB91C1C' : 'FF181024' } };
           if (c >= 2 && c <= 4) cell.numFmt = IDR_FMT;
           if (c === 5) cell.numFmt = '0.0%';
         }
-      });
 
-      const totRowNum = 14 + monthEntries.length; // 26
-      const totRow = ws.getRow(totRowNum);
-      totRow.height = 25;
-      totRow.getCell(1).value = 'TOTAL TAHUNAN';
-      totRow.getCell(2).value = { formula: `SUM(B14:B${totRowNum - 1})` };
-      totRow.getCell(3).value = { formula: `SUM(C14:C${totRowNum - 1})` };
-      totRow.getCell(4).value = { formula: `SUM(D14:D${totRowNum - 1})` };
-      totRow.getCell(5).value = { formula: `SUM(E14:E${totRowNum - 1})` };
-      for (let c = 1; c <= 5; c++) {
-        const cell = totRow.getCell(c);
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF12002C' } };
-        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFEFFF00' } };
-        cell.border = thinBorder;
-        cell.alignment = { vertical: 'middle', horizontal: c === 1 ? 'left' : 'right' };
-        if (c >= 2 && c <= 4) cell.numFmt = IDR_FMT;
-        if (c === 5) cell.numFmt = '0.0%';
-      }
+        const wsTx = wb.addWorksheet(`Transaksi ${y}`, { views: [{ showGridLines: true, state: 'frozen', ySplit: 3 }] });
+        wsTx.columns = [{ width: 14 }, { width: 12 }, { width: 12 }, { width: 42 }, { width: 20 }];
 
-      // --- SHEET 2: TRANSAKSI ---
-      const wsTx = wb.addWorksheet(`Transaksi ${y}`, { views: [{ showGridLines: true, state: 'frozen', ySplit: 3 }] });
-      wsTx.columns = [
-        { width: 14 }, { width: 12 }, { width: 12 }, { width: 42 }, { width: 20 }
-      ];
+        wsTx.mergeCells('A1:E1');
+        const txTitle = wsTx.getCell('A1');
+        txTitle.value = `RINCIAN TRANSAKSI KEUANGAN — ${toko.toUpperCase()} (${y})`;
+        txTitle.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFEFFF00' } };
+        txTitle.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF12002C' } };
+        txTitle.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        wsTx.getRow(1).height = 30;
 
-      wsTx.mergeCells('A1:E1');
-      const txTitle = wsTx.getCell('A1');
-      txTitle.value = `RINCIAN TRANSAKSI KEUANGAN — ${toko.toUpperCase()} (${y})`;
-      txTitle.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFEFFF00' } };
-      txTitle.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF12002C' } };
-      txTitle.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-      wsTx.getRow(1).height = 30;
+        const hTx = wsTx.getRow(3);
+        hTx.height = 24;
+        ['Tanggal', 'Akun', 'Jenis', 'Keterangan', 'Nominal'].forEach((h, i) => {
+          const cell = hTx.getCell(i + 1);
+          cell.value = h;
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFEFFF00' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF240054' } };
+          cell.alignment = { vertical: 'middle', horizontal: i === 4 ? 'right' : 'left' };
+          cell.border = thinBorder;
+        });
 
-      const txHeaders = ['Tanggal', 'Akun', 'Jenis', 'Keterangan', 'Nominal'];
-      const hTx = wsTx.getRow(3);
-      hTx.height = 24;
-      txHeaders.forEach((h, i) => {
-        const cell = hTx.getCell(i + 1);
-        cell.value = h;
-        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFEFFF00' } };
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF240054' } };
-        cell.alignment = { vertical: 'middle', horizontal: i === 4 ? 'right' : 'left' };
-        cell.border = thinBorder;
-      });
+        rows.forEach((t, idx) => {
+          const rNum = 4 + idx;
+          const isIn = t.type === 'in';
+          const row = wsTx.getRow(rNum);
+          row.height = 20;
+          row.getCell(1).value = String(t.date || '');
+          row.getCell(2).value = String(t.account || '');
+          row.getCell(3).value = isIn ? 'Masuk' : 'Keluar';
+          row.getCell(4).value = String(t.desc || '');
+          row.getCell(5).value = Number(t.amount || 0);
 
-      rows.forEach((t, idx) => {
-        const rNum = 4 + idx;
-        const isIn = t.type === 'in';
-        const row = wsTx.getRow(rNum);
-        row.height = 20;
-        row.getCell(1).value = String(t.date || '');
-        row.getCell(2).value = String(t.account || '');
-        row.getCell(3).value = isIn ? 'Masuk' : 'Keluar';
-        row.getCell(4).value = String(t.desc || '');
-        row.getCell(5).value = Number(t.amount || 0);
+          const bg = idx % 2 === 0 ? 'FFFFFFFF' : 'FFFAF8FF';
+          for (let c = 1; c <= 5; c++) {
+            const cell = row.getCell(c);
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+            cell.border = thinBorder;
+            cell.alignment = { vertical: 'middle', horizontal: c === 5 ? 'right' : 'left' };
+            cell.font = {
+              name: 'Calibri',
+              size: 10,
+              bold: c === 3 || c === 5,
+              color: { argb: (c === 3 || c === 5) ? (isIn ? 'FF15803D' : 'FFB91C1C') : 'FF181024' }
+            };
+            if (c === 5) cell.numFmt = IDR_FMT;
+          }
+        });
 
-        const bg = idx % 2 === 0 ? 'FFFFFFFF' : 'FFFAF8FF';
+        const txEnd = Math.max(4, 3 + rows.length);
+        const txTot = wsTx.getRow(txEnd + 1);
+        txTot.height = 24;
+        txTot.mergeCells(`A${txEnd + 1}:D${txEnd + 1}`);
+        txTot.getCell(1).value = 'TOTAL NOMINAL (SUBTOTAL FILTER)';
+        txTot.getCell(5).value = { formula: `SUBTOTAL(9,E4:E${txEnd})` };
         for (let c = 1; c <= 5; c++) {
-          const cell = row.getCell(c);
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+          const cell = txTot.getCell(c);
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF12002C' } };
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFEFFF00' } };
           cell.border = thinBorder;
           cell.alignment = { vertical: 'middle', horizontal: c === 5 ? 'right' : 'left' };
-          cell.font = {
-            name: 'Calibri',
-            size: 10,
-            bold: c === 3 || c === 5,
-            color: { argb: (c === 3 || c === 5) ? (isIn ? 'FF15803D' : 'FFB91C1C') : 'FF181024' }
-          };
           if (c === 5) cell.numFmt = IDR_FMT;
         }
-      });
 
-      const txEnd = Math.max(4, 3 + rows.length);
-      const txTot = wsTx.getRow(txEnd + 1);
-      txTot.height = 24;
-      txTot.mergeCells(`A${txEnd + 1}:D${txEnd + 1}`);
-      txTot.getCell(1).value = 'TOTAL NOMINAL (SUBTOTAL FILTER)';
-      txTot.getCell(5).value = { formula: `SUBTOTAL(9,E4:E${txEnd})` };
-      for (let c = 1; c <= 5; c++) {
-        const cell = txTot.getCell(c);
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF12002C' } };
-        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFEFFF00' } };
-        cell.border = thinBorder;
-        cell.alignment = { vertical: 'middle', horizontal: c === 5 ? 'right' : 'left' };
-        if (c === 5) cell.numFmt = IDR_FMT;
+        wsTx.autoFilter = { from: 'A3', to: `E${txEnd}` };
+
+        const buf = await wb.xlsx.writeBuffer();
+        triggerBlobDownload(
+          new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+          `Kreatik-Laporan-${toko}-${y}.xlsx`
+        );
+      } catch (err) {
+        console.error('ExcelJS export error:', err);
+        if (!downloadXlsxSheetJsFallback(y, rows, toko, monthly, sumIn, sumOut)) {
+          downloadCsvFallback();
+        }
+      } finally {
+        excelReportBtn.disabled = false;
+        excelReportBtn.textContent = origText;
       }
-
-      wsTx.autoFilter = { from: 'A3', to: `E${txEnd}` };
-
-      const buf = await wb.xlsx.writeBuffer();
-      const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `Kreatik-Laporan-${toko}-${y}.xlsx`;
-      a.click();
     });
 
     csvBtn.addEventListener('click', downloadCsvFallback);
@@ -1441,7 +1459,7 @@
     copyLinkBtn.addEventListener('click', () => { const u = `${location.origin}${location.pathname}?toko=${encodeURIComponent(tokoKey())}`; navigator.clipboard?.writeText(u); alert('Link disalin: ' + u); });
     storeInput.addEventListener('change', () => { resetTxForm(); state = loadState(); renderAll(); pullCloud(false); });
     yearSelect.addEventListener('change', renderAll);
-    ['monthSelect', 'accountSelect', 'typeSelect'].forEach(id => document.getElementById(id).addEventListener('change', renderAll));
+    [monthSelect, accountSelect, typeSelect].forEach(el => el.addEventListener('change', renderAll));
     searchInput.addEventListener('input', renderAll);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pullCloud(false); });
 
