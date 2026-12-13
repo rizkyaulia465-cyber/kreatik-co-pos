@@ -600,6 +600,7 @@
     const getLocalDateStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const fmtRp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const xmlEsc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const unitCost = (m) => Number(m.packPrice || 0) / Math.max(0.01, Number(m.packQty || 1));
 
     const urlParams = new URLSearchParams(location.search);
@@ -1115,53 +1116,101 @@
     csvBtn.addEventListener('click', () => { const rows = getFilteredTx(); const lines = ['Tanggal,Akun,Jenis,Keterangan,Nominal', ...rows.map(t => [t.date, t.account, t.type === 'in' ? 'Masuk' : 'Keluar', `"${String(t.desc || '').replace(/"/g, '""')}"`, Number(t.amount || 0)].join(','))]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' })); a.download = `laporan-${tokoKey()}-${yearSelect.value}.csv`; a.click(); });
 
     excelReportBtn.addEventListener('click', () => {
-      const y = Number(yearSelect.value), rows = getFilteredTx(), toko = tokoKey();
+      const y = Number(yearSelect.value);
+      const rows = getFilteredTx();
+      const toko = tokoKey();
       const yearTx = activeTxList().filter(t => Number(t.year || String(t.date || '').slice(0, 4)) === y);
-      const monthly = {}; Object.keys(MONTHS_FULL).forEach(m => monthly[m] = { in: 0, out: 0 });
-      yearTx.forEach(t => { const m = String(t.date || '').slice(5, 7); if (monthly[m]) { if (t.type === 'in') monthly[m].in += Number(t.amount || 0); else monthly[m].out += Number(t.amount || 0); } });
-      const maxM = Math.max(1, ...Object.values(monthly).map(r => Math.max(r.in, r.out)));
+
+      const monthly = {};
+      Object.keys(MONTHS_FULL).forEach(m => monthly[m] = { in: 0, out: 0 });
+      yearTx.forEach(t => {
+        const m = String(t.date || '').slice(5, 7);
+        if (monthly[m]) {
+          if (t.type === 'in') monthly[m].in += Number(t.amount || 0);
+          else monthly[m].out += Number(t.amount || 0);
+        }
+      });
+
       const sumIn = rows.filter(t => t.type === 'in').reduce((s, t) => s + Number(t.amount || 0), 0);
       const sumOut = rows.filter(t => t.type === 'out').reduce((s, t) => s + Number(t.amount || 0), 0);
 
-      const chartCols = Object.entries(MONTHS).map(([m, lbl]) => {
-        const r = monthly[m], hIn = Math.max(2, Math.round(r.in / maxM * 110)), hOut = Math.max(2, Math.round(r.out / maxM * 110));
-        return `<td valign="bottom" align="center" style="width:72px;height:130px;border:none;background:#faf8ff">
-          <div style="display:inline-block;width:18px;height:${hIn}px;background:#240054;margin-right:3px"></div>
-          <div style="display:inline-block;width:18px;height:${hOut}px;background:#ff6b00"></div>
-          <div style="font-size:11px;color:#6c607f;margin-top:4px">${lbl}</div>
-        </td>`;
+      const monthlyXmlRows = Object.entries(MONTHS_FULL).map(([m, lbl]) => {
+        const r = monthly[m];
+        return `<Row>
+          <Cell><Data ss:Type="String">${xmlEsc(lbl)}</Data></Cell>
+          <Cell><Data ss:Type="Number">${Number(r.in || 0)}</Data></Cell>
+          <Cell><Data ss:Type="Number">${Number(r.out || 0)}</Data></Cell>
+          <Cell><Data ss:Type="Number">${Number((r.in || 0) - (r.out || 0))}</Data></Cell>
+        </Row>`;
       }).join('');
 
-      const html = `<html><head><meta charset="UTF-8"><style>
-        body{font-family:Arial,sans-serif;color:#181024;background:#f4f2fa;padding:16px}
-        .banner{background:#12002c;color:#fff;padding:16px 20px;border-bottom:4px solid #EFFF00;margin-bottom:14px}
-        .banner h1{margin:0;color:#EFFF00;font-size:22px}
-        table{border-collapse:collapse;width:100%;margin-bottom:14px;background:#fff}
-        th{background:#240054;color:#EFFF00;padding:8px;border:1px solid #240054;text-align:left}
-        td{padding:7px;border:1px solid #e4dcf2} .num{text-align:right}
-        .kpi td{background:#240054;color:#fff;font-weight:bold} .kpi .val{color:#EFFF00;font-size:15px}
-        .card{background:#fff;border:1px solid #e4dcf2;padding:12px;margin-bottom:14px}
-      </style></head><body>
-        <div class="banner"><h1>Dashboard & Laporan Keuangan — ${esc(toko)}</h1><div>Tahun ${y} • Dicetak ${getLocalDateStr()}</div></div>
-        <table class="kpi"><tr>
-          <td>Total Kas</td><td class="num val">${esc(balTotal.textContent)}</td>
-          <td>Saldo BCA</td><td class="num val">${esc(balBca.textContent)}</td>
-          <td>Saldo Cash</td><td class="num val">${esc(balCash.textContent)}</td>
-        </tr><tr>
-          <td>Pemasukan (Filter)</td><td class="num val">${fmtRp(sumIn)}</td>
-          <td>Pengeluaran (Filter)</td><td class="num val">${fmtRp(sumOut)}</td>
-          <td>Arus Kas Bersih</td><td class="num val">${fmtRp(sumIn - sumOut)}</td>
-        </tr></table>
-        <div class="card"><b>Grafik Arus Kas Bulanan (${y})</b> — <span style="color:#240054">■ Masuk</span> &nbsp; <span style="color:#ff6b00">■ Keluar</span>
-          <table style="margin-top:8px;margin-bottom:0"><tr>${chartCols}</tr></table>
-        </div>
-        <table><thead><tr><th>Bulan</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Selisih</th></tr></thead><tbody>
-          ${Object.entries(MONTHS_FULL).map(([m, lbl]) => { const r = monthly[m]; return `<tr><td>${lbl}</td><td class="num">${r.in}</td><td class="num">${r.out}</td><td class="num">${r.in - r.out}</td></tr>`; }).join('')}
-        </tbody></table>
-        <table><thead><tr><th>Tanggal</th><th>Akun</th><th>Jenis</th><th>Keterangan</th><th class="num">Nominal</th></tr></thead><tbody>
-          ${rows.map(t => `<tr><td>${esc(t.date)}</td><td>${esc(t.account)}</td><td>${t.type === 'in' ? 'Masuk' : 'Keluar'}</td><td>${esc(t.desc)}</td><td class="num">${Number(t.amount || 0)}</td></tr>`).join('')}
-        </tbody></table></body></html>`;
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'application/vnd.ms-excel' })); a.download = `Dashboard-Laporan-${toko}-${y}.xls`; a.click();
+      const txXmlRows = rows.map(t => `<Row>
+        <Cell><Data ss:Type="String">${xmlEsc(t.date)}</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(t.account)}</Data></Cell>
+        <Cell><Data ss:Type="String">${t.type === 'in' ? 'Masuk' : 'Keluar'}</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(t.desc)}</Data></Cell>
+        <Cell><Data ss:Type="Number">${Number(t.amount || 0)}</Data></Cell>
+      </Row>`).join('');
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Worksheet ss:Name="Dashboard ${xmlEsc(y)}">
+    <Table>
+      <Row>
+        <Cell><Data ss:Type="String">Toko</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(toko)}</Data></Cell>
+        <Cell><Data ss:Type="String">Tahun</Data></Cell>
+        <Cell><Data ss:Type="Number">${y}</Data></Cell>
+      </Row>
+      <Row>
+        <Cell><Data ss:Type="String">Total Kas</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(balTotal.textContent)}</Data></Cell>
+        <Cell><Data ss:Type="String">Saldo BCA</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(balBca.textContent)}</Data></Cell>
+      </Row>
+      <Row>
+        <Cell><Data ss:Type="String">Saldo Cash</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(balCash.textContent)}</Data></Cell>
+        <Cell><Data ss:Type="String">Arus Kas Bersih (Filter)</Data></Cell>
+        <Cell><Data ss:Type="Number">${Number(sumIn - sumOut)}</Data></Cell>
+      </Row>
+      <Row>
+        <Cell><Data ss:Type="String">Pemasukan (Filter)</Data></Cell>
+        <Cell><Data ss:Type="Number">${Number(sumIn)}</Data></Cell>
+        <Cell><Data ss:Type="String">Pengeluaran (Filter)</Data></Cell>
+        <Cell><Data ss:Type="Number">${Number(sumOut)}</Data></Cell>
+      </Row>
+      <Row/>
+      <Row>
+        <Cell><Data ss:Type="String">Bulan</Data></Cell>
+        <Cell><Data ss:Type="String">Masuk</Data></Cell>
+        <Cell><Data ss:Type="String">Keluar</Data></Cell>
+        <Cell><Data ss:Type="String">Selisih</Data></Cell>
+      </Row>
+      ${monthlyXmlRows}
+    </Table>
+  </Worksheet>
+  <Worksheet ss:Name="Transaksi ${xmlEsc(y)}">
+    <Table>
+      <Row>
+        <Cell><Data ss:Type="String">Tanggal</Data></Cell>
+        <Cell><Data ss:Type="String">Akun</Data></Cell>
+        <Cell><Data ss:Type="String">Jenis</Data></Cell>
+        <Cell><Data ss:Type="String">Keterangan</Data></Cell>
+        <Cell><Data ss:Type="String">Nominal</Data></Cell>
+      </Row>
+      ${txXmlRows}
+    </Table>
+  </Worksheet>
+</Workbook>`;
+
+      const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Laporan-${toko}-${y}.xls`;
+      a.click();
     });
 
     printReportBtn.addEventListener('click', () => window.print());
