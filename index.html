@@ -458,6 +458,7 @@
     <!-- 3. KEUANGAN -->
     <section id="tab-finance" class="card hidden">
       <h2>Catat & Rincian Keuangan</h2>
+      <div id="txModeBanner" class="status-pill">Mode: <strong>Tambah Transaksi Baru</strong></div>
       <div class="row-form">
         <input id="txDate" type="date" aria-label="Tanggal transaksi" />
         <select id="txType"><option value="in">Pemasukan</option><option value="out">Pengeluaran</option></select>
@@ -465,10 +466,11 @@
         <input id="txDesc" placeholder="Keterangan" />
         <input id="txAmount" type="number" min="0" placeholder="Nominal (Rp)" />
         <button id="addTxBtn">+ Catat</button>
+        <button class="ghost hidden" id="cancelEditTxBtn">Batal Edit</button>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Tanggal</th><th>Akun</th><th>Jenis</th><th>Keterangan</th><th class="num">Nominal</th><th></th></tr></thead>
+          <thead><tr><th>Tanggal</th><th>Akun</th><th>Jenis</th><th>Keterangan</th><th class="num">Nominal</th><th>Aksi</th></tr></thead>
           <tbody id="txBody"></tbody>
         </table>
       </div>
@@ -606,20 +608,42 @@
       yearSelect.appendChild(o);
     }
 
-    const storageKey = () => 'kreatik_co_state_' + (storeInput.value.trim() || 'kreatik-co');
+    const tokoKey = () => (storeInput.value.trim() || 'kreatik-co');
+    const storageKey = () => 'kreatik_co_state_' + tokoKey();
+    const logoBackupKey = () => 'kreatik_co_logo_' + tokoKey();
+    const logoClearedKey = () => 'kreatik_co_logo_cleared_' + tokoKey();
+
+    function getSavedLogo() {
+      if (localStorage.getItem(logoClearedKey()) === '1') return '';
+      return localStorage.getItem(logoBackupKey()) || '';
+    }
+    function setSavedLogo(dataUrl) {
+      if (dataUrl) {
+        localStorage.removeItem(logoClearedKey());
+        localStorage.setItem(logoBackupKey(), dataUrl);
+      } else {
+        localStorage.removeItem(logoBackupKey());
+        localStorage.setItem(logoClearedKey(), '1');
+      }
+    }
+
     const normalizeMaterial = (m) => (typeof m.packPrice === 'number' || typeof m.packQty === 'number')
       ? { id: m.id || 'm_' + Math.random().toString(36).slice(2, 7), name: m.name || 'Bahan', unit: m.unit || 'pcs', packPrice: Number(m.packPrice ?? 0), packQty: Math.max(0.01, Number(m.packQty ?? 1)) }
       : { id: m.id || 'm_' + Math.random().toString(36).slice(2, 7), name: m.name || 'Bahan', unit: m.unit || 'pcs', packPrice: Number(m.cost ?? 0), packQty: 1 };
 
     function defaultState() {
-      return { updatedAt: '', openingBalance: { BCA: 383371, Cash: 20000 }, catalog: DEFAULT_CATALOG.map(c => ({ ...c })), materials: DEFAULT_MATERIALS.map(m => ({ ...m })), transactions: [], qrisDataUrl: '', logoDataUrl: '' };
+      return { updatedAt: '', openingBalance: { BCA: 383371, Cash: 20000 }, catalog: DEFAULT_CATALOG.map(c => ({ ...c })), materials: DEFAULT_MATERIALS.map(m => ({ ...m })), transactions: [], qrisDataUrl: '', logoDataUrl: getSavedLogo() };
     }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(storageKey());
-        if (!raw) return defaultState();
+        const savedLogo = getSavedLogo();
+        if (!raw) return { ...defaultState(), logoDataUrl: savedLogo };
         const p = JSON.parse(raw);
+        const logo = localStorage.getItem(logoClearedKey()) === '1'
+          ? ''
+          : (typeof p.logoDataUrl === 'string' && p.logoDataUrl ? p.logoDataUrl : savedLogo);
         return {
           updatedAt: p.updatedAt || '',
           openingBalance: { BCA: Number(p.openingBalance?.BCA ?? 383371), Cash: Number(p.openingBalance?.Cash ?? 20000) },
@@ -627,12 +651,12 @@
           materials: Array.isArray(p.materials) ? p.materials.map(normalizeMaterial) : DEFAULT_MATERIALS.map(m => ({ ...m })),
           transactions: Array.isArray(p.transactions) ? p.transactions : [],
           qrisDataUrl: typeof p.qrisDataUrl === 'string' ? p.qrisDataUrl : '',
-          logoDataUrl: typeof p.logoDataUrl === 'string' ? p.logoDataUrl : ''
+          logoDataUrl: logo
         };
       } catch { return defaultState(); }
     }
 
-    let state = loadState(), cart = [], editingCatId = null, editingMatId = null, isPulling = false;
+    let state = loadState(), cart = [], editingTxId = null, editingCatId = null, editingMatId = null, isPulling = false;
     let currentTab = 'dashboard';
 
     function syncSharedTopVisibility() {
@@ -652,7 +676,7 @@
 
     async function pushCloud() {
       if (isPulling) return;
-      const toko = (storeInput.value || 'kreatik-co').trim();
+      const toko = tokoKey();
       document.getElementById('syncStatus').textContent = 'Kirim...';
       try {
         const res = await fetch(SYNC_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ toko, data: state }) });
@@ -663,7 +687,7 @@
     }
 
     async function pullCloud(force = false) {
-      const toko = (storeInput.value || 'kreatik-co').trim();
+      const toko = tokoKey();
       document.getElementById('syncStatus').textContent = 'Ambil...';
       try {
         const res = await fetch(`${SYNC_URL}?toko=${encodeURIComponent(toko)}`, { cache: 'no-store' });
@@ -673,15 +697,19 @@
           const lTime = Date.parse(state.updatedAt || 0) || 0;
           if (!force && lTime > cTime) { await pushCloud(); return; }
           isPulling = true;
+          const isCleared = localStorage.getItem(logoClearedKey()) === '1';
+          const cloudLogo = typeof json.data.logoDataUrl === 'string' ? json.data.logoDataUrl : '';
+          const mergedLogo = isCleared ? '' : (cloudLogo || state.logoDataUrl || getSavedLogo());
           state = {
             updatedAt: json.updated_at || json.data.updatedAt || new Date().toISOString(),
             openingBalance: { BCA: Number(json.data.openingBalance?.BCA ?? 383371), Cash: Number(json.data.openingBalance?.Cash ?? 20000) },
             catalog: Array.isArray(json.data.catalog) ? json.data.catalog : state.catalog,
             materials: Array.isArray(json.data.materials) ? json.data.materials.map(normalizeMaterial) : state.materials,
             transactions: Array.isArray(json.data.transactions) ? json.data.transactions : [],
-            qrisDataUrl: typeof json.data.qrisDataUrl === 'string' ? json.data.qrisDataUrl : state.qrisDataUrl,
-            logoDataUrl: typeof json.data.logoDataUrl === 'string' ? json.data.logoDataUrl : state.logoDataUrl
+            qrisDataUrl: (typeof json.data.qrisDataUrl === 'string' && json.data.qrisDataUrl) ? json.data.qrisDataUrl : state.qrisDataUrl,
+            logoDataUrl: mergedLogo
           };
+          if (mergedLogo) setSavedLogo(mergedLogo);
           localStorage.setItem(storageKey(), JSON.stringify(state));
           renderAll(); isPulling = false;
           document.getElementById('syncStatus').textContent = 'Sync: OK';
@@ -689,7 +717,13 @@
       } catch { document.getElementById('syncStatus').textContent = 'Offline'; }
     }
 
-    function saveState() { state.updatedAt = new Date().toISOString(); localStorage.setItem(storageKey(), JSON.stringify(state)); renderAll(); pushCloud(); }
+    function saveState() {
+      state.updatedAt = new Date().toISOString();
+      setSavedLogo(state.logoDataUrl || '');
+      localStorage.setItem(storageKey(), JSON.stringify(state));
+      renderAll();
+      pushCloud();
+    }
 
     function renderLogos() {
       const src = state.logoDataUrl || '';
@@ -861,25 +895,77 @@
       ctx.fillText('KREATIK.CO • ID1026582643338', qx + (qW + 16) / 2, y + qH + 38);
       ctx.fillStyle = '#240054'; ctx.font = '700 20px system-ui,sans-serif'; ctx.fillText('Terima kasih sudah order di Kreatik.co', W / 2, H - pad - 12); ctx.textAlign = 'left';
 
-      const a = document.createElement('a'); a.href = canvas.toDataURL('image/jpeg', 0.93); a.download = `nota-${storeInput.value.trim() || 'kreatik-co'}-${getLocalDateStr()}.jpg`; a.click();
+      const a = document.createElement('a'); a.href = canvas.toDataURL('image/jpeg', 0.93); a.download = `nota-${tokoKey()}-${getLocalDateStr()}.jpg`; a.click();
     });
+
+    // Finance (Tambah & Edit)
+    function resetTxForm() {
+      editingTxId = null;
+      txDate.value = getLocalDateStr();
+      txType.value = 'in';
+      txAccount.value = 'BCA';
+      txDesc.value = '';
+      txAmount.value = '';
+      addTxBtn.textContent = '+ Catat';
+      cancelEditTxBtn.classList.add('hidden');
+      txModeBanner.innerHTML = 'Mode: <strong>Tambah Transaksi Baru</strong>';
+    }
 
     document.getElementById('addTxBtn').addEventListener('click', () => {
-      const dateEl = document.getElementById('txDate'), date = (dateEl.value || '').trim() || getLocalDateStr();
-      const amount = Number(document.getElementById('txAmount').value || 0); if (amount <= 0) return;
-      state.transactions.push({ id: 't_' + Date.now(), year: Number(date.slice(0, 4)), date, type: document.getElementById('txType').value, account: document.getElementById('txAccount').value, desc: document.getElementById('txDesc').value.trim() || 'Transaksi', amount });
-      document.getElementById('txDesc').value = ''; document.getElementById('txAmount').value = ''; dateEl.value = getLocalDateStr(); saveState();
+      const date = (txDate.value || '').trim() || getLocalDateStr();
+      const amount = Number(txAmount.value || 0);
+      if (amount <= 0) return alert('Nominal harus lebih dari 0.');
+      const payload = {
+        year: Number(date.slice(0, 4)),
+        date,
+        type: txType.value,
+        account: txAccount.value,
+        desc: txDesc.value.trim() || 'Transaksi',
+        amount
+      };
+      if (editingTxId) {
+        const target = state.transactions.find(t => t.id === editingTxId);
+        if (target) Object.assign(target, payload);
+        resetTxForm();
+      } else {
+        state.transactions.push({ id: 't_' + Date.now(), ...payload });
+        txDesc.value = ''; txAmount.value = ''; txDate.value = getLocalDateStr();
+      }
+      saveState();
     });
-    window.deleteTx = (id) => { state.transactions = state.transactions.filter(t => t.id !== id); saveState(); };
+    cancelEditTxBtn.addEventListener('click', resetTxForm);
 
+    window.editTx = (id) => {
+      const t = state.transactions.find(x => x.id === id);
+      if (!t) return;
+      editingTxId = id;
+      txDate.value = t.date || getLocalDateStr();
+      txType.value = t.type || 'in';
+      txAccount.value = t.account || 'BCA';
+      txDesc.value = t.desc || '';
+      txAmount.value = Number(t.amount || 0);
+      addTxBtn.textContent = 'Simpan Edit';
+      cancelEditTxBtn.classList.remove('hidden');
+      txModeBanner.innerHTML = `Mode: <strong>Edit Transaksi (${esc(t.date)})</strong>`;
+      document.querySelector('[data-tab="finance"]').click();
+      txDesc.focus();
+    };
+    window.deleteTx = (id) => {
+      if (editingTxId === id) resetTxForm();
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      saveState();
+    };
+
+    // Catalog & Master
     document.getElementById('saveCatBtn').addEventListener('click', () => {
-      const name = document.getElementById('catName').value.trim(); if (!name) return;
-      const item = { name, category: document.getElementById('catCategory').value.trim() || 'Umum', hpp: Number(document.getElementById('catHpp').value || 0), price: Number(document.getElementById('catPrice').value || 0) };
-      if (editingCatId) { Object.assign(state.catalog.find(c => c.id === editingCatId) || {}, item); editingCatId = null; }
+      const name = catName.value.trim(); if (!name) return;
+      const item = { name, category: catCategory.value.trim() || 'Umum', hpp: Number(catHpp.value || 0), price: Number(catPrice.value || 0) };
+      if (editingCatId) { Object.assign(state.catalog.find(c => c.id === editingCatId) || {}, item); editingCatId = null; cancelEditCatBtn.classList.add('hidden'); saveCatBtn.textContent = '+ Tambah'; catModeBanner.innerHTML = 'Mode: <strong>Tambah Produk Baru</strong>'; }
       else state.catalog.push({ id: 'c_' + Date.now(), ...item });
       ['catName', 'catCategory', 'catHpp', 'catPrice'].forEach(id => document.getElementById(id).value = ''); saveState();
     });
-    window.editCatalog = (id) => { const c = state.catalog.find(x => x.id === id); if (!c) return; editingCatId = id; catName.value = c.name; catCategory.value = c.category; catHpp.value = c.hpp; catPrice.value = c.price; document.querySelector('[data-tab="catalog"]').click(); };
+    cancelEditCatBtn.addEventListener('click', () => { editingCatId = null; ['catName', 'catCategory', 'catHpp', 'catPrice'].forEach(id => document.getElementById(id).value = ''); cancelEditCatBtn.classList.add('hidden'); saveCatBtn.textContent = '+ Tambah'; catModeBanner.innerHTML = 'Mode: <strong>Tambah Produk Baru</strong>'; });
+    window.editCatalog = (id) => { const c = state.catalog.find(x => x.id === id); if (!c) return; editingCatId = id; catName.value = c.name; catCategory.value = c.category; catHpp.value = c.hpp; catPrice.value = c.price; cancelEditCatBtn.classList.remove('hidden'); saveCatBtn.textContent = 'Simpan Edit'; catModeBanner.innerHTML = `Mode: <strong>Edit Produk (${esc(c.name)})</strong>`; document.querySelector('[data-tab="catalog"]').click(); };
     window.deleteCatalog = (id) => { state.catalog = state.catalog.filter(x => x.id !== id); saveState(); };
     window.addCatalogToNota = (id) => { const c = state.catalog.find(x => x.id === id); if (!c) return; cart.push({ id: 'k_' + Date.now(), name: c.name, qty: 1, hpp: c.hpp, price: c.price }); renderCart(); document.querySelector('[data-tab="pos"]').click(); };
 
@@ -888,28 +974,29 @@
     document.getElementById('saveMatBtn').addEventListener('click', () => {
       const name = matName.value.trim(); if (!name) return;
       const item = { name, unit: matUnit.value.trim() || 'lembar', packPrice: Number(matPackPrice.value || 0), packQty: Math.max(0.01, Number(matPackQty.value || 1)) };
-      if (editingMatId) { Object.assign(state.materials.find(m => m.id === editingMatId) || {}, item); editingMatId = null; }
+      if (editingMatId) { Object.assign(state.materials.find(m => m.id === editingMatId) || {}, item); editingMatId = null; cancelEditMatBtn.classList.add('hidden'); saveMatBtn.textContent = '+ Tambah'; matModeBanner.innerHTML = 'Mode: <strong>Tambah Bahan Baru</strong>'; }
       else state.materials.push({ id: 'm_' + Date.now(), ...item });
       matName.value = ''; matUnit.value = ''; matPackPrice.value = ''; matPackQty.value = '1'; updateMatPreview(); saveState();
     });
-    window.editMaterial = (id) => { const m = state.materials.find(x => x.id === id); if (!m) return; editingMatId = id; matName.value = m.name; matUnit.value = m.unit; matPackPrice.value = m.packPrice; matPackQty.value = m.packQty; updateMatPreview(); document.querySelector('[data-tab="master"]').click(); };
+    cancelEditMatBtn.addEventListener('click', () => { editingMatId = null; matName.value = ''; matUnit.value = ''; matPackPrice.value = ''; matPackQty.value = '1'; cancelEditMatBtn.classList.add('hidden'); saveMatBtn.textContent = '+ Tambah'; matModeBanner.innerHTML = 'Mode: <strong>Tambah Bahan Baru</strong>'; updateMatPreview(); });
+    window.editMaterial = (id) => { const m = state.materials.find(x => x.id === id); if (!m) return; editingMatId = id; matName.value = m.name; matUnit.value = m.unit; matPackPrice.value = m.packPrice; matPackQty.value = m.packQty; cancelEditMatBtn.classList.remove('hidden'); saveMatBtn.textContent = 'Simpan Edit'; matModeBanner.innerHTML = `Mode: <strong>Edit Bahan (${esc(m.name)})</strong>`; updateMatPreview(); document.querySelector('[data-tab="master"]').click(); };
     window.deleteMaterial = (id) => { state.materials = state.materials.filter(x => x.id !== id); saveState(); };
 
     const calcHpp = () => { const m = state.materials.find(x => x.id === hppMaterial.value); const hpp = (m ? unitCost(m) * Number(hppUsage.value || 0) : 0) + Number(hppLabor.value || 0); const sell = hpp * (1 + Number(hppMargin.value || 0) / 100); hppResult.textContent = fmtRp(Math.round(hpp)); hppSellResult.textContent = fmtRp(Math.round(sell)); return { hpp: Math.round(hpp), sell: Math.round(sell) }; };
     ['hppMaterial', 'hppUsage', 'hppLabor', 'hppMargin'].forEach(id => document.getElementById(id).addEventListener('input', calcHpp));
     saveHppToCatalogBtn.addEventListener('click', () => { const name = hppProductName.value.trim(); if (!name) return; const { hpp, sell } = calcHpp(); state.catalog.push({ id: 'c_' + Date.now(), name, category: 'Cetak', hpp, price: sell }); hppProductName.value = ''; saveState(); alert('Tersimpan ke Katalog.'); });
 
-    logoFileInput.addEventListener('change', (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { state.logoDataUrl = String(r.result || ''); saveState(); }; r.readAsDataURL(f); });
-    resetLogoBtn.addEventListener('click', () => { state.logoDataUrl = ''; logoFileInput.value = ''; saveState(); });
+    logoFileInput.addEventListener('change', (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { state.logoDataUrl = String(r.result || ''); setSavedLogo(state.logoDataUrl); saveState(); }; r.readAsDataURL(f); });
+    resetLogoBtn.addEventListener('click', () => { state.logoDataUrl = ''; logoFileInput.value = ''; setSavedLogo(''); saveState(); });
     saveInitBtn.addEventListener('click', () => { state.openingBalance.BCA = Number(initBca.value || 0); state.openingBalance.Cash = Number(initCash.value || 0); saveState(); });
     qrisFileInput.addEventListener('change', (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { state.qrisDataUrl = String(r.result || ''); saveState(); }; r.readAsDataURL(f); });
     resetQrisBtn.addEventListener('click', () => { state.qrisDataUrl = ''; qrisFileInput.value = ''; saveState(); });
     exportJsonBtn.addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = `${storageKey()}.json`; a.click(); });
     importJsonBtn.addEventListener('click', () => { try { const p = JSON.parse(importArea.value); state = { ...defaultState(), ...p, openingBalance: { BCA: Number(p.openingBalance?.BCA ?? 383371), Cash: Number(p.openingBalance?.Cash ?? 20000) } }; saveState(); } catch { alert('JSON tidak valid.'); } });
-    csvBtn.addEventListener('click', () => { const rows = getFilteredTx(); const lines = ['Tanggal,Akun,Jenis,Keterangan,Nominal', ...rows.map(t => [t.date, t.account, t.type === 'in' ? 'Masuk' : 'Keluar', `"${String(t.desc || '').replace(/"/g, '""')}"`, Number(t.amount || 0)].join(','))]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' })); a.download = `laporan-${storeInput.value.trim() || 'kreatik-co'}-${yearSelect.value}.csv`; a.click(); });
+    csvBtn.addEventListener('click', () => { const rows = getFilteredTx(); const lines = ['Tanggal,Akun,Jenis,Keterangan,Nominal', ...rows.map(t => [t.date, t.account, t.type === 'in' ? 'Masuk' : 'Keluar', `"${String(t.desc || '').replace(/"/g, '""')}"`, Number(t.amount || 0)].join(','))]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' })); a.download = `laporan-${tokoKey()}-${yearSelect.value}.csv`; a.click(); });
 
     excelReportBtn.addEventListener('click', () => {
-      const y = Number(yearSelect.value), rows = getFilteredTx(), toko = storeInput.value.trim() || 'kreatik-co';
+      const y = Number(yearSelect.value), rows = getFilteredTx(), toko = tokoKey();
       const yearTx = state.transactions.filter(t => Number(t.year || String(t.date || '').slice(0, 4)) === y);
       const monthly = {}; Object.keys(MONTHS_FULL).forEach(m => monthly[m] = { in: 0, out: 0 });
       yearTx.forEach(t => { const m = String(t.date || '').slice(5, 7); if (monthly[m]) { if (t.type === 'in') monthly[m].in += Number(t.amount || 0); else monthly[m].out += Number(t.amount || 0); } });
@@ -960,8 +1047,8 @@
 
     printReportBtn.addEventListener('click', () => window.print());
     pullBtn.addEventListener('click', () => pullCloud(true));
-    copyLinkBtn.addEventListener('click', () => { const u = `${location.origin}${location.pathname}?toko=${encodeURIComponent(storeInput.value.trim() || 'kreatik-co')}`; navigator.clipboard?.writeText(u); alert('Link disalin: ' + u); });
-    storeInput.addEventListener('change', () => { state = loadState(); renderAll(); pullCloud(false); });
+    copyLinkBtn.addEventListener('click', () => { const u = `${location.origin}${location.pathname}?toko=${encodeURIComponent(tokoKey())}`; navigator.clipboard?.writeText(u); alert('Link disalin: ' + u); });
+    storeInput.addEventListener('change', () => { resetTxForm(); state = loadState(); renderAll(); pullCloud(false); });
     yearSelect.addEventListener('change', renderAll);
     ['monthSelect', 'accountSelect', 'typeSelect'].forEach(id => document.getElementById(id).addEventListener('change', renderAll));
     searchInput.addEventListener('input', renderAll);
@@ -970,7 +1057,7 @@
       syncSharedTopVisibility();
       renderLogos();
       const y = Number(yearSelect.value), accFilter = accountSelect.value;
-      if (!txDate.value) txDate.value = getLocalDateStr();
+      if (!txDate.value && !editingTxId) txDate.value = getLocalDateStr();
       chartYear.textContent = rekapYearLabel.textContent = y;
       initBca.value = state.openingBalance.BCA; initCash.value = state.openingBalance.Cash;
       qrisImgEl.src = state.qrisDataUrl || QRIS_REPO_PATH;
@@ -995,7 +1082,7 @@
 
       const filtered = getFilteredTx(), sIn = filtered.filter(t => t.type === 'in').reduce((s, t) => s + Number(t.amount || 0), 0), sOut = filtered.filter(t => t.type === 'out').reduce((s, t) => s + Number(t.amount || 0), 0), sNet = sIn - sOut;
       sumIn.textContent = fmtRp(sIn); sumOut.textContent = fmtRp(sOut); sumNet.textContent = fmtRp(sNet); sumNet.className = sNet >= 0 ? 'in' : 'out'; txCount.textContent = filtered.length;
-      txBody.innerHTML = filtered.length ? filtered.map(t => `<tr><td>${esc(t.date)}</td><td><span class="badge">${esc(t.account)}</span></td><td class="${t.type === 'in' ? 'in' : 'out'}">${t.type === 'in' ? 'Masuk' : 'Keluar'}</td><td>${esc(t.desc)}</td><td class="num">${fmtRp(t.amount)}</td><td><button class="danger" onclick="deleteTx('${t.id}')">Hapus</button></td></tr>`).join('') : '<tr><td colspan="6" class="muted">Tidak ada transaksi.</td></tr>';
+      txBody.innerHTML = filtered.length ? filtered.map(t => `<tr><td>${esc(t.date)}</td><td><span class="badge">${esc(t.account)}</span></td><td class="${t.type === 'in' ? 'in' : 'out'}">${t.type === 'in' ? 'Masuk' : 'Keluar'}</td><td>${esc(t.desc)}</td><td class="num">${fmtRp(t.amount)}</td><td class="actions"><button class="ghost" onclick="editTx('${t.id}')">Edit</button><button class="danger" onclick="deleteTx('${t.id}')">Hapus</button></td></tr>`).join('') : '<tr><td colspan="6" class="muted">Tidak ada transaksi.</td></tr>';
 
       catBody.innerHTML = state.catalog.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.category)}</td><td class="num">${fmtRp(c.hpp)}</td><td class="num">${fmtRp(c.price)}</td><td class="actions"><button onclick="addCatalogToNota('${c.id}')">+ Nota</button><button class="ghost" onclick="editCatalog('${c.id}')">Ubah</button><button class="danger" onclick="deleteCatalog('${c.id}')">Hapus</button></td></tr>`).join('');
       matBody.innerHTML = state.materials.map(m => `<tr><td>${esc(m.name)}</td><td class="num">${fmtRp(m.packPrice)}</td><td class="num">${m.packQty} ${esc(m.unit)}</td><td class="num"><strong>${fmtRp(Math.round(unitCost(m)))}</strong> / ${esc(m.unit)}</td><td class="actions"><button class="ghost" onclick="editMaterial('${m.id}')">Ubah</button><button class="danger" onclick="deleteMaterial('${m.id}')">Hapus</button></td></tr>`).join('');
