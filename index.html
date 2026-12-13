@@ -3,32 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kreatik.co — POS, Katalog, Master Bahan, Keuangan & Laporan</title>
+  <title>Kreatik.co — Dashboard & Laporan Keuangan</title>
   <style>
     :root {
       --violet: #240054;
-      --violet-dark: #160036;
-      --violet-soft: #38087a;
+      --violet-dark: #12002b;
+      --violet-mid: #3a097e;
       --neon: #EFFF00;
-      --total-bg: #1d0044;
-      --total-fg: #EFFF00;
-      --bg: #f6f4fb;
+      --accent: #ff6b00;
+      --bg: #f3effb;
       --card: #ffffff;
       --text: #1b1128;
-      --muted: #665b78;
-      --border: #dfd6ee;
-      --danger: #b91c1c;
+      --muted: #685c7b;
+      --border: #dfd5f0;
       --ok: #15803d;
+      --danger: #b91c1c;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(124, 58, 237, 0.14), transparent 36%),
+        radial-gradient(circle at 92% 8%, rgba(239, 255, 0, 0.16), transparent 32%),
+        var(--bg);
       color: var(--text);
     }
+
+    /* Header */
     header {
-      background: var(--violet);
+      background: linear-gradient(120deg, var(--violet-dark) 0%, var(--violet) 55%, var(--violet-mid) 100%);
       color: #fff;
       padding: 14px 18px;
       display: flex;
@@ -38,484 +42,546 @@
       justify-content: space-between;
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
       border-bottom: 3px solid var(--neon);
+      box-shadow: 0 6px 24px rgba(18, 0, 43, 0.22);
     }
-    .brand { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.3px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: var(--neon); color: var(--violet);
+      display: grid; place-items: center; font-weight: 900; font-size: 1.05rem;
+    }
+    .brand strong { font-size: 1.15rem; letter-spacing: 0.3px; display: block; }
+    .brand small { font-size: 0.75rem; color: #e6dcf8; }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    input, select, button, textarea {
-      font: inherit;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      padding: 8px 10px;
+    input, select, button {
+      font: inherit; border-radius: 10px; border: 1px solid var(--border); padding: 8px 11px;
     }
     header input, header select {
-      background: var(--violet-dark);
-      color: #fff;
-      border-color: rgba(239, 255, 0, 0.45);
+      background: rgba(18, 0, 43, 0.72); color: #fff; border-color: rgba(239, 255, 0, 0.45);
     }
     button {
-      cursor: pointer;
+      cursor: pointer; font-weight: 800; border: none; background: var(--neon); color: var(--violet);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button.secondary { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.25); }
+    button.ghost { background: #f2ecfc; color: var(--violet); border: 1px solid var(--border); }
+    .pill {
+      font-size: 0.76rem; padding: 5px 10px; border-radius: 999px;
+      background: rgba(239, 255, 0, 0.16); color: var(--neon); border: 1px solid rgba(239, 255, 0, 0.38);
       font-weight: 700;
-      border: none;
-      background: var(--neon);
-      color: var(--violet);
     }
-    button.secondary { background: var(--violet-soft); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
-    button.ghost { background: #efeaf8; color: var(--violet); border: 1px solid var(--border); }
-    button.danger { background: #fee2e2; color: var(--danger); }
+
+    /* Tabs */
     nav {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding: 10px 18px;
-      background: var(--violet-dark);
+      display: flex; gap: 6px; overflow-x: auto; padding: 10px 18px;
+      background: var(--violet-dark); border-bottom: 1px solid rgba(255,255,255,0.08);
     }
-    nav button {
-      background: transparent;
-      color: #e7def7;
-      border: 1px solid transparent;
-      white-space: nowrap;
+    nav button { background: transparent; color: #dfd4f4; white-space: nowrap; }
+    nav button.active { background: var(--neon); color: var(--violet); }
+
+    main { max-width: 1240px; margin: 18px auto; padding: 0 16px 48px; }
+    .hidden { display: none !important; }
+
+    /* Hero KPI */
+    .hero-kpi {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px;
     }
-    nav button.active {
-      background: var(--neon);
-      color: var(--violet);
+    .kpi-hero {
+      background: linear-gradient(145deg, var(--violet) 0%, var(--violet-mid) 100%);
+      color: #fff; border-radius: 16px; padding: 16px 18px;
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 10px 24px rgba(36, 0, 84, 0.16);
+      position: relative; overflow: hidden;
     }
-    main { max-width: 1260px; margin: 18px auto; padding: 0 16px 40px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .kpi-hero::after {
+      content: ""; position: absolute; right: -24px; top: -24px;
+      width: 90px; height: 90px; border-radius: 50%; background: rgba(239, 255, 0, 0.12);
+    }
+    .kpi-hero small { color: #e2d5fa; display: block; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi-hero strong { display: block; margin-top: 6px; font-size: 1.45rem; color: var(--neon); font-variant-numeric: tabular-nums; }
+    .kpi-hero.orange { border-left: 6px solid var(--accent); }
+    .kpi-hero.neon { border-left: 6px solid var(--neon); }
+
+    .sub-kpi {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px;
+    }
+    .kpi-mini {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px 15px;
+      box-shadow: 0 3px 12px rgba(36, 0, 84, 0.04);
+    }
+    .kpi-mini small { color: var(--muted); display: block; font-size: 0.78rem; }
+    .kpi-mini strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      box-shadow: 0 2px 10px rgba(36, 0, 84, 0.05);
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px;
+      margin-bottom: 16px; box-shadow: 0 4px 16px rgba(36, 0, 84, 0.05);
     }
-    h2, h3 { margin: 0 0 12px; color: var(--violet); }
+    .card-head { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    h2 { margin: 0; color: var(--violet); font-size: 1.05rem; }
+
+    .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+
+    /* Split bar BCA vs Cash */
+    .split-bar { height: 14px; border-radius: 999px; background: #ece4fa; overflow: hidden; display: flex; margin: 10px 0 8px; }
+    .split-bca { background: var(--violet); }
+    .split-cash { background: var(--accent); }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.84rem; color: var(--muted); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+    /* SVG Chart */
+    .chart-wrap { width: 100%; overflow-x: auto; }
+    svg.bar-chart { width: 100%; min-width: 560px; height: 220px; display: block; }
+
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
-    th { color: var(--violet); background: #f7f3fc; white-space: nowrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f6f1fc; color: var(--violet); white-space: nowrap; }
     .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .in { color: var(--ok); font-weight: 700; }
     .out { color: var(--danger); font-weight: 700; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .kpi {
-      background: var(--violet);
-      color: #fff;
-      border-radius: 12px;
-      padding: 14px;
-      border-left: 5px solid var(--neon);
-    }
-    .kpi small { color: #d8c8f5; display: block; }
-    .kpi strong { font-size: 1.15rem; color: var(--neon); font-variant-numeric: tabular-nums; }
-    .kpi.total-bill {
-      background: var(--total-bg);
-      border-left-color: #ff6b00;
-    }
-    .kpi.total-bill small { color: #ffe7c2; }
-    .kpi.total-bill strong { color: var(--total-fg); font-size: 1.25rem; }
-    .kpi.light {
-      background: #fff;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-left: 5px solid var(--violet);
-    }
-    .kpi.light small { color: var(--muted); }
-    .kpi.light strong { color: var(--violet); }
-    .row-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-bottom: 12px; }
-    .pay-box { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
-    .qris-frame {
-      width: 220px;
-      border: 2px solid var(--violet);
-      border-radius: 12px;
-      padding: 10px;
-      background: #fff;
-      text-align: center;
-    }
-    .qris-frame img { width: 100%; height: auto; display: block; border-radius: 6px; }
-    .muted { color: var(--muted); font-size: 0.88rem; }
-    .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .hidden { display: none; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #efe6ff; color: var(--violet); font-size: 0.78rem; font-weight: 700; }
-    .status-pill { font-size: 0.82rem; color: var(--violet); background: #f4efff; padding: 6px 10px; border-radius: 8px; margin-bottom: 10px; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #efe6ff; color: var(--violet); font-size: 0.76rem; font-weight: 700; }
 
-    .nota-banner {
-      background: linear-gradient(135deg, var(--violet) 0%, var(--violet-soft) 100%);
-      color: #fff;
-      border-radius: 12px;
-      padding: 12px 14px;
-      border-bottom: 3px solid var(--neon);
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .nota-banner .title { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.3px; }
-    .nota-banner .sub { font-size: 0.75rem; color: #e7def7; }
-    .nota-tag {
-      background: var(--neon);
-      color: var(--violet);
-      font-size: 0.7rem;
-      font-weight: 800;
-      padding: 3px 7px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    .nota-meta {
-      background: #f7f3fc;
-      border-left: 4px solid var(--violet);
-      border-radius: 8px;
-      padding: 8px 10px;
-      margin-bottom: 10px;
-      font-size: 0.84rem;
-    }
-    .nota-thanks {
-      display: none;
-      text-align: center;
-      font-weight: 700;
-      color: var(--violet);
-      margin-top: 6px;
-      padding-top: 5px;
-      border-top: 1px dashed #c8bce0;
-    }
-
-    @page { size: 105mm 165mm; margin: 3.5mm; }
     @media print {
-      header, nav, .no-print, .profit-kpi { display: none !important; }
-      html, body { width: 98mm; margin: 0 !important; padding: 0 !important; background: #fff !important; font-size: 8pt; color: #14002e; }
-      main { margin: 0 !important; padding: 0 !important; max-width: none !important; width: 100% !important; }
-      #tab-pos { display: block !important; }
-      #notaPreview.card { border: 1.5px solid #240054 !important; box-shadow: none !important; border-radius: 7px !important; padding: 6px !important; width: 100% !important; }
-      .nota-banner { background: #240054 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 7px 8px; border-radius: 6px; border-bottom: 2.5px solid #EFFF00; margin-bottom: 6px; }
-      .nota-banner .title { font-size: 10pt; }
-      .nota-banner .sub { font-size: 6.6pt; }
-      .nota-tag { background: #EFFF00 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 6.2pt; padding: 2px 6px; }
-      .nota-meta { background: #f5f0fc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 7.2pt; padding: 5px 7px; margin-bottom: 6px; }
-      #notaPreview table { font-size: 7.4pt; }
-      #notaPreview th { background: #ede4fa !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 3px 3px; }
-      #notaPreview td { padding: 3px 3px; border-bottom: 1px dashed #d6cce8; }
-      #notaPreview .kpi-grid { grid-template-columns: 1fr !important; margin-top: 6px !important; margin-bottom: 6px !important; }
-      #notaPreview .kpi.total-bill { background: #1d0044 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; border-radius: 6px; padding: 6px 8px; border-left: 4px solid #ff6b00; }
-      #notaPreview .kpi.total-bill small { color: #fff3d6 !important; font-size: 6.8pt; }
-      #notaPreview .kpi.total-bill strong { color: #EFFF00 !important; font-size: 10.5pt; }
-      #notaPreview .pay-box { gap: 6px; align-items: center; justify-content: space-between; border-top: 1px dashed #240054; padding-top: 5px; }
-      #notaPreview .badge { background: #efe6ff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 6.5pt; padding: 1px 5px; }
-      #notaPreview p { font-size: 7.2pt; }
-      #notaPreview .qris-frame { width: 72px; padding: 3px; border-width: 1px; border-radius: 5px; }
-      #notaPreview .qris-frame .muted { font-size: 5.5pt !important; line-height: 1.15; margin-top: 2px !important; }
-      .nota-thanks { display: block; font-size: 7pt; }
+      header, nav, .no-print { display: none !important; }
+      body { background: #fff; }
+      main { margin: 0; padding: 0; max-width: none; }
+      .card, .kpi-hero, .kpi-mini { box-shadow: none; break-inside: avoid; }
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">kreatik.co</div>
+    <div class="brand">
+      <div class="brand-badge">K</div>
+      <div>
+        <strong>kreatik.co</strong>
+        <small>Dashboard & Laporan Keuangan</small>
+      </div>
+    </div>
     <div class="controls">
-      <label class="muted" style="color:#e7def7">Kode Toko:</label>
+      <label class="muted" style="color:#e7def7">Toko:</label>
       <input id="storeCode" value="kreatik-co" style="width:130px" />
-      <label class="muted" style="color:#e7def7">Tahun:</label>
-      <select id="yearSelect"></select>
-      <button class="secondary" id="copyLinkBtn">Salin Link</button>
-      <button class="secondary" id="pullNowBtn">Tarik Cloud</button>
+      <button class="secondary" id="pullBtn">Tarik Cloud</button>
+      <span class="pill" id="syncStatus">Siap</span>
     </div>
   </header>
 
   <nav id="tabs">
-    <button data-tab="pos" class="active">Kasir POS & Nota</button>
-    <button data-tab="catalog">Katalog Produk</button>
+    <button data-tab="dashboard" class="active">Dashboard</button>
+    <button data-tab="transactions">Transaksi & Rekap</button>
+    <button data-tab="nota">Katalog & Riwayat Nota</button>
     <button data-tab="master">Master Bahan Baku</button>
-    <button data-tab="hpp">Kalkulator HPP</button>
-    <button data-tab="finance">Keuangan</button>
-    <button data-tab="report">Laporan Keuangan</button>
-    <button data-tab="settings">Pengaturan & Backup</button>
+    <button data-tab="backup">Backup & Ekspor</button>
   </nav>
 
   <main>
-    <section id="tab-pos" class="grid-2">
-      <div class="card no-print">
-        <h2>Input Pesanan ke Nota</h2>
-        <div class="row-form">
-          <select id="posCatalogSelect">
-            <option value="">-- Pilih dari Katalog --</option>
-          </select>
-          <input id="posCatalogQty" type="number" min="1" value="1" placeholder="Qty katalog" />
-          <button id="addCatalogToCartBtn">+ Masuk ke Nota</button>
-        </div>
-
-        <hr style="border:none;border-top:1px solid var(--border);margin:12px 0" />
-
-        <div class="row-form">
-          <input id="posName" placeholder="Nama Item / Jasa Manual" />
-          <input id="posQty" type="number" min="1" value="1" placeholder="Qty" />
-          <input id="posHpp" type="number" min="0" placeholder="HPP/unit" />
-          <input id="posPrice" type="number" min="0" placeholder="Harga Jual/unit" />
-          <button class="ghost" id="addManualToCartBtn">+ Item Manual</button>
-        </div>
-
-        <div class="table-wrap">
-          <table style="margin-top:12px">
-            <thead><tr><th>Item</th><th>Qty</th><th class="num">Harga</th><th class="num">Subtotal</th><th></th></tr></thead>
-            <tbody id="cartBody"></tbody>
-          </table>
-        </div>
-
-        <div class="row-form" style="margin-top:14px">
-          <input id="custName" placeholder="Nama Pelanggan" />
-          <input id="custWa" placeholder="No. WhatsApp" />
-          <select id="payMethod">
-            <option value="BCA">BCA</option>
-            <option value="QRIS">QRIS</option>
-            <option value="Cash">Cash</option>
-          </select>
-        </div>
-        <div class="actions">
-          <button id="saveOrderBtn">Simpan Transaksi ke Keuangan</button>
-          <button class="ghost" id="printNotaBtn">Cetak / Simpan PDF (1/4 Folio)</button>
-          <button class="ghost" id="downloadJpgBtn">Unduh Nota JPG</button>
-          <button class="ghost" id="clearCartBtn">Kosongkan</button>
-        </div>
+    <!-- FILTER BAR -->
+    <section class="card no-print">
+      <div class="card-head">
+        <h2>Filter Periode & Akun</h2>
+        <span class="muted" id="lastSyncInfo">Update terakhir: —</span>
       </div>
-
-      <div class="card" id="notaPreview">
-        <div class="nota-banner">
-          <div>
-            <div class="title">kreatik.co</div>
-            <div class="sub">Percetakan • Undangan Digital • Desain</div>
-          </div>
-          <div class="nota-tag" id="notaStamp">NOTA • —</div>
-        </div>
-        <div class="nota-meta" id="notaCustInfo">Pelanggan: Umum • Bayar: BCA</div>
-        <table>
-          <thead><tr><th>Item</th><th>Qty</th><th class="num">Subtotal</th></tr></thead>
-          <tbody id="notaBody"></tbody>
-        </table>
-        <div class="kpi-grid" style="margin-top:12px">
-          <div class="kpi total-bill"><small>Total Tagihan</small><strong id="notaTotal">Rp 0</strong></div>
-          <div class="kpi profit-kpi"><small>Estimasi Laba</small><strong id="notaProfit">Rp 0</strong></div>
-        </div>
-        <div class="pay-box">
-          <div>
-            <div class="badge">Transfer Bank</div>
-            <p style="margin:5px 0 2px"><strong>BCA — 7815679440</strong></p>
-            <p class="muted" style="margin:0">a.n. Rizky Aulia Rahmah</p>
-          </div>
-          <div class="qris-frame">
-            <img id="qrisImg" src="qris.jpeg" alt="QRIS Kreatik.co" />
-            <div class="muted" style="margin-top:6px;font-size:0.75rem">KREATIK.CO, DIGITAL & KREATIF<br>NMID: ID1026582643338</div>
-          </div>
-        </div>
-        <div class="nota-thanks">Terima kasih sudah order di Kreatik.co ✨</div>
-      </div>
-    </section>
-
-    <section id="tab-catalog" class="card hidden">
-      <h2>Katalog Produk (Tambah / Ubah / Hapus / Masuk Nota)</h2>
-      <div id="catModeBanner" class="status-pill">Mode: <strong>Tambah Produk Baru</strong></div>
-      <div class="row-form">
-        <input id="catName" placeholder="Nama produk (mis. Nota NCR A5)" />
-        <input id="catCategory" placeholder="Kategori (Cetak / Undangan / Shopee)" />
-        <input id="catHpp" type="number" min="0" placeholder="HPP / unit (Rp)" />
-        <input id="catPrice" type="number" min="0" placeholder="Harga Jual / unit (Rp)" />
-        <button id="saveCatBtn">+ Tambah Produk</button>
-        <button class="ghost hidden" id="cancelEditCatBtn">Batal Edit</button>
-      </div>
-      <div class="actions" style="margin-bottom:12px">
-        <input id="catSearch" placeholder="Cari produk / kategori..." style="max-width:260px" />
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Produk</th><th>Kategori</th><th>HPP/unit</th><th>Harga Jual</th><th>Aksi</th></tr></thead>
-          <tbody id="catBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="tab-master" class="card hidden">
-      <h2>Master Bahan Baku (Harga Paket ÷ Qty = Harga per Lembar/Unit)</h2>
-      <div id="matModeBanner" class="status-pill">Mode: <strong>Tambah Bahan Baru</strong></div>
-      <div class="row-form">
-        <input id="matName" placeholder="Nama bahan (mis. Kertas NCR 1 Rim)" />
-        <input id="matUnit" placeholder="Satuan (lembar, pcs, gram)" />
-        <input id="matPackPrice" type="number" min="0" placeholder="Harga beli paket (Rp)" />
-        <input id="matPackQty" type="number" min="0.01" step="0.01" value="1" placeholder="Isi qty paket (mis. 500)" />
-        <button id="saveMatBtn">+ Tambah Bahan</button>
-        <button class="ghost hidden" id="cancelEditMatBtn">Batal Edit</button>
-      </div>
-      <div class="status-pill">Preview Harga Satuan: <strong id="matUnitPreview">Rp 0 / unit</strong></div>
-      <div class="actions" style="margin-bottom:12px">
-        <input id="matSearch" placeholder="Cari bahan..." style="max-width:240px" />
-        <button class="ghost" id="resetDefaultBtn">Reset Default Bahan</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Nama Bahan</th><th>Harga Paket</th><th>Isi Qty</th><th>Harga / Satuan</th><th>Aksi</th></tr></thead>
-          <tbody id="matBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="tab-hpp" class="card hidden">
-      <h2>Kalkulator HPP per Unit</h2>
-      <div class="row-form">
-        <select id="hppMaterial"></select>
-        <input id="hppUsage" type="number" step="0.01" min="0" value="1" placeholder="Pemakaian/unit" />
-        <input id="hppLabor" type="number" min="0" value="0" placeholder="Jasa/Overhead" />
-        <input id="hppMargin" type="number" min="0" value="50" placeholder="Margin (%)" />
-      </div>
-      <div class="kpi-grid">
-        <div class="kpi"><small>Total HPP / Unit</small><strong id="hppResult">Rp 0</strong></div>
-        <div class="kpi"><small>Saran Harga Jual</small><strong id="hppSellResult">Rp 0</strong></div>
+      <div class="filter-grid">
+        <select id="yearSelect" aria-label="Tahun"></select>
+        <select id="monthSelect" aria-label="Bulan">
+          <option value="all">Semua Bulan</option>
+          <option value="01">Januari</option>
+          <option value="02">Februari</option>
+          <option value="03">Maret</option>
+          <option value="04">April</option>
+          <option value="05">Mei</option>
+          <option value="06">Juni</option>
+          <option value="07">Juli</option>
+          <option value="08">Agustus</option>
+          <option value="09">September</option>
+          <option value="10">Oktober</option>
+          <option value="11">November</option>
+          <option value="12">Desember</option>
+        </select>
+        <select id="accountSelect" aria-label="Akun">
+          <option value="all">Semua Akun</option>
+          <option value="BCA">BCA</option>
+          <option value="Cash">Cash</option>
+        </select>
+        <select id="typeSelect" aria-label="Jenis">
+          <option value="all">Semua Jenis</option>
+          <option value="in">Pemasukan</option>
+          <option value="out">Pengeluaran</option>
+        </select>
+        <input id="searchInput" placeholder="Cari keterangan..." />
       </div>
       <div class="actions">
-        <input id="hppProductName" placeholder="Nama produk untuk disimpan ke katalog..." style="max-width:280px" />
-        <button id="saveHppToCatalogBtn">Simpan ke Katalog</button>
+        <button id="printBtn">Cetak / PDF</button>
+        <button class="ghost" id="csvBtn">Unduh CSV</button>
+        <button class="ghost" id="jsonBtn">Unduh JSON</button>
       </div>
     </section>
 
-    <section id="tab-finance" class="card hidden">
-      <h2>Pembukuan Keuangan (<span id="finYearLabel"></span>)</h2>
-      <p class="muted">Saldo awal bawaan diwariskan otomatis lintas tahun (2026–2099) agar tidak perlu input ulang tiap ganti tahun.</p>
-      <div class="kpi-grid">
-        <div class="kpi"><small>Saldo BCA</small><strong id="balBca">Rp 0</strong></div>
-        <div class="kpi"><small>Saldo Cash</small><strong id="balCash">Rp 0</strong></div>
-        <div class="kpi"><small>Total Kas (BCA + Cash)</small><strong id="balTotal">Rp 0</strong></div>
+    <!-- HERO KPI -->
+    <section class="hero-kpi">
+      <div class="kpi-hero neon"><small>Total Kas (BCA + Cash)</small><strong id="balTotal">Rp 0</strong></div>
+      <div class="kpi-hero"><small>Saldo BCA</small><strong id="balBca">Rp 0</strong></div>
+      <div class="kpi-hero orange"><small>Saldo Cash</small><strong id="balCash">Rp 0</strong></div>
+    </section>
+
+    <section class="sub-kpi">
+      <div class="kpi-mini"><small>Pemasukan (Filter)</small><strong id="sumIn" class="in">Rp 0</strong></div>
+      <div class="kpi-mini"><small>Pengeluaran (Filter)</small><strong id="sumOut" class="out">Rp 0</strong></div>
+      <div class="kpi-mini"><small>Arus Kas Bersih (Filter)</small><strong id="sumNet">Rp 0</strong></div>
+      <div class="kpi-mini"><small>Jumlah Transaksi</small><strong id="txCount">0</strong></div>
+    </section>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Grafik Arus Kas Bulanan (<span id="chartYear"></span>)</h2>
+            <div class="legend">
+              <span><i class="dot" style="background:#240054"></i>Masuk</span>
+              <span><i class="dot" style="background:#ff6b00"></i>Keluar</span>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <svg class="bar-chart" id="monthlyChart" viewBox="0 0 720 220"></svg>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Komposisi Kas & Saldo Awal</h2>
+          <div class="split-bar">
+            <div class="split-bca" id="barBca" style="width:50%"></div>
+            <div class="split-cash" id="barCash" style="width:50%"></div>
+          </div>
+          <div class="legend" style="margin-bottom:12px">
+            <span><i class="dot" style="background:#240054"></i>BCA: <strong id="pctBca">0%</strong></span>
+            <span><i class="dot" style="background:#ff6b00"></i>Cash: <strong id="pctCash">0%</strong></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Akun</th><th class="num">Saldo Awal</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Akhir</th></tr>
+              </thead>
+              <tbody id="accountBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
-      <div class="row-form">
-        <input id="txDate" type="date" aria-label="Tanggal transaksi" />
-        <select id="txType"><option value="in">Pemasukan</option><option value="out">Pengeluaran</option></select>
-        <select id="txAccount"><option value="BCA">BCA</option><option value="Cash">Cash</option></select>
-        <input id="txDesc" placeholder="Keterangan" />
-        <input id="txAmount" type="number" min="0" placeholder="Nominal (Rp)" />
-        <button id="addTxBtn">+ Catat</button>
+
+      <div class="card">
+        <h2>Rekap Bulanan</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Bulan</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Selisih</th></tr></thead>
+            <tbody id="monthlyBody"></tbody>
+          </table>
+        </div>
       </div>
+    </section>
+
+    <!-- TAB 2: TRANSAKSI -->
+    <section id="tab-transactions" class="card hidden">
+      <h2>Rincian Transaksi Keuangan</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Tanggal</th><th>Akun</th><th>Jenis</th><th>Keterangan</th><th>Nominal</th><th></th></tr></thead>
+          <thead><tr><th>Tanggal</th><th>Akun</th><th>Jenis</th><th>Keterangan</th><th class="num">Nominal</th></tr></thead>
           <tbody id="txBody"></tbody>
         </table>
       </div>
     </section>
 
-    <section id="tab-report" class="hidden">
-      <div class="card" style="margin-bottom:16px">
-        <h2>Laporan Keuangan & Tarik Cloud (<span id="repYearLabel"></span>)</h2>
-        <div class="row-form">
-          <select id="repMonth" aria-label="Filter Bulan">
-            <option value="all">Semua Bulan</option>
-            <option value="01">Januari</option>
-            <option value="02">Februari</option>
-            <option value="03">Maret</option>
-            <option value="04">April</option>
-            <option value="05">Mei</option>
-            <option value="06">Juni</option>
-            <option value="07">Juli</option>
-            <option value="08">Agustus</option>
-            <option value="09">September</option>
-            <option value="10">Oktober</option>
-            <option value="11">November</option>
-            <option value="12">Desember</option>
-          </select>
-          <select id="repAccount" aria-label="Filter Akun">
-            <option value="all">Semua Akun</option>
-            <option value="BCA">BCA</option>
-            <option value="Cash">Cash</option>
-          </select>
-          <select id="repType" aria-label="Filter Jenis">
-            <option value="all">Semua Jenis</option>
-            <option value="in">Pemasukan</option>
-            <option value="out">Pengeluaran</option>
-          </select>
-          <input id="repSearch" placeholder="Cari keterangan..." />
-        </div>
-        <div class="actions">
-          <button id="repPullBtn">Tarik Cloud Sekarang</button>
-          <button class="ghost" id="repCsvBtn">Unduh CSV</button>
-          <button class="ghost" id="repJsonBtn">Unduh JSON</button>
-          <button class="ghost" id="repPrintBtn">Cetak / PDF</button>
-          <span class="muted" id="repUpdatedAt">Update: —</span>
-        </div>
-      </div>
-
-      <div class="kpi-grid">
-        <div class="kpi light"><small>Pemasukan (Filter)</small><strong id="repSumIn" class="in">Rp 0</strong></div>
-        <div class="kpi light"><small>Pengeluaran (Filter)</small><strong id="repSumOut" class="out">Rp 0</strong></div>
-        <div class="kpi light"><small>Arus Kas Bersih (Filter)</small><strong id="repSumNet">Rp 0</strong></div>
-      </div>
-
-      <div class="grid-2" style="margin-bottom:16px">
-        <div class="card">
-          <h2>Rekap Bulanan</h2>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Bulan</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Selisih</th></tr></thead>
-              <tbody id="repMonthlyBody"></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="card">
-          <h2>Rekap per Akun</h2>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Akun</th><th class="num">Saldo Awal</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Saldo Akhir</th></tr></thead>
-              <tbody id="repAccountBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
+    <!-- TAB 3: KATALOG & RIWAYAT NOTA -->
+    <section id="tab-nota" class="grid-2 hidden">
       <div class="card">
-        <h2>Rincian Transaksi (<span id="repTxCount">0</span>)</h2>
+        <h2>Riwayat Transaksi Nota / POS</h2>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Tanggal</th><th>Akun</th><th>Jenis</th><th>Keterangan</th><th class="num">Nominal</th></tr></thead>
-            <tbody id="repTxBody"></tbody>
+            <thead><tr><th>Tanggal</th><th>Keterangan</th><th>Akun</th><th class="num">Nominal</th></tr></thead>
+            <tbody id="notaHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Katalog Produk Tersimpan</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Produk</th><th>Kategori</th><th class="num">HPP</th><th class="num">Harga Jual</th></tr></thead>
+            <tbody id="catalogBody"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <section id="tab-settings" class="grid-2 hidden">
-      <div class="card">
-        <h2>Saldo Awal Permanen & QRIS</h2>
-        <div class="row-form">
-          <input id="initBca" type="number" placeholder="Saldo Awal BCA" />
-          <input id="initCash" type="number" placeholder="Saldo Awal Cash" />
-        </div>
-        <button id="saveInitBtn">Simpan Saldo Awal</button>
-        <p class="muted" style="margin-top:10px">Default: BCA Rp 383.371 & Cash Rp 20.000.</p>
-        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
-        <label class="muted" style="display:block;margin-bottom:6px">
-          <strong>File QRIS Repo:</strong> <code>qris.jpeg</code> (fallback otomatis). Bisa juga <strong>Upload Override QRIS</strong> per Kode Toko:
-        </label>
-        <div class="actions">
-          <input id="qrisFileInput" type="file" accept="image/*" />
-          <button class="ghost" id="resetQrisBtn">Pakai qris.jpeg Repo</button>
-        </div>
+    <!-- TAB 4: MASTER BAHAN BAKU -->
+    <section id="tab-master" class="card hidden">
+      <h2>Master Bahan Baku (Dari Cloud / Cache)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama Bahan</th><th>Satuan</th><th class="num">Harga Paket</th><th class="num">Isi Qty</th><th class="num">Harga / Satuan</th></tr></thead>
+          <tbody id="materialsBody"></tbody>
+        </table>
       </div>
-      <div class="card">
-        <h2>Backup & Restore JSON</h2>
-        <div class="actions" style="margin-bottom:10px"><button id="exportBtn">Unduh Backup JSON</button></div>
-        <textarea id="importArea" rows="6" style="width:100%" placeholder="Tempel JSON backup di sini lalu klik Import..."></textarea>
-        <button class="ghost" id="importBtn" style="margin-top:8px">Import JSON</button>
-      </div>
+    </section>
+
+    <!-- TAB 5: BACKUP -->
+    <section id="tab-backup" class="card hidden">
+      <h2>Backup Data Lengkap (JSON)</h2>
+      <p class="muted">Berisi saldo awal, katalog, master bahan baku, transaksi keuangan, dan konfigurasi QRIS.</p>
+      <textarea id="jsonPreview" rows="12" readonly style="width:100%;font-family:ui-monospace,monospace;font-size:0.82rem"></textarea>
     </section>
   </main>
 
   <script>
-    const QRIS_REPO_PATH = 'qris.jpeg';
     const SYNC_URL = 'https://script.google.com/macros/s/AKfycbyf9qTv5VU0Yh_ZzOrzlGv-jzA4JncMYcfx63WS1O6hOrNlnXQ4pTzMX3IJQUu7cWdxFw/exec';
     const MONTHS = {
-      '01': 'Januari', '02': 'Februari', '03': 'Maret', '04': 'April',
-      '05': 'Mei', '06': 'Juni', '07': 'Juli', '08': 'Agustus',
-      '09': 'September', '10': 'Oktober', '11': 'November', '12': 'Desember'
+      '01': 'Jan', '02': 'Feb', '03': 'Mar', '04': 'Apr', '05': 'Mei', '06': 'Jun',
+      '07': 'Jul', '08': 'Agu', '09': 'Sep', '10': 'Okt', '11': 'Nov', '12': 'Des'
+    };
+    const MONTHS_FULL = {
+      '01': 'Januari', '02': 'Februari', '03': 'Maret', '04': 'April', '05': 'Mei', '06': 'Juni',
+      '07': 'Juli', '08': 'Agustus', '09': 'September', '10': 'Oktober', '11': 'November', '12': 'Desember'
     };
 
-    const DEFAULT_CATALOG = [
-      { id: 'c1', name: 'Nota NCR 1/4 Folio', category: 'Cetak', hpp: 6500, price: 12000 },
-      { id: 'c2', name: 'Undangan Digital', category: 'Undangan', hpp: 5000, price: 35000 },
-      { id: 'c3', name: 'Stiker Label Vinyl', category: 'Shopee', hpp: 400, price: 1000 }
-    ];
+    const urlParams = new URLSearchParams(location.search);
+    const storeInput = document.getElementById('storeCode');
+    if (urlParams.get('toko')) storeInput.value = urlParams.get('toko');
 
-    const DEFAULT_MATERIALS = [
-      { id: 'm1', name: 'Kertas NCR', unit: 'lembar', packPrice: 225000, packQty
+    const yearSelect = document.getElementById('yearSelect');
+    const nowYear = new Date().getFullYear();
+    for (let y = 2026; y <= 2099; y++) {
+      const opt = document.createElement('option');
+      opt.value = String(y); opt.textContent = String(y);
+      if (y === Math.max(2026, nowYear)) opt.selected = true;
+      yearSelect.appendChild(opt);
+    }
+
+    let state = {
+      updatedAt: '',
+      openingBalance: { BCA: 383371, Cash: 20000 },
+      catalog: [],
+      materials: [],
+      transactions: []
+    };
+
+    const fmtRp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const storageKey = () => 'kreatik_co_state_' + (storeInput.value.trim() || 'kreatik-co');
+
+    document.querySelectorAll('#tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const t = btn.dataset.tab;
+        ['dashboard', 'transactions', 'nota', 'master', 'backup'].forEach(id => {
+          document.getElementById('tab-' + id).classList.toggle('hidden', id !== t);
+        });
+      });
+    });
+
+    function normalizeMaterial(m) {
+      if (typeof m.packPrice === 'number' || typeof m.packQty === 'number') {
+        return { name: m.name || '-', unit: m.unit || 'pcs', packPrice: Number(m.packPrice || 0), packQty: Math.max(0.01, Number(m.packQty || 1)) };
+      }
+      return { name: m.name || '-', unit: m.unit || 'pcs', packPrice: Number(m.cost || 0), packQty: 1 };
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(storageKey());
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        state = {
+          updatedAt: p.updatedAt || '',
+          openingBalance: { BCA: Number(p.openingBalance?.BCA ?? 383371), Cash: Number(p.openingBalance?.Cash ?? 20000) },
+          catalog: Array.isArray(p.catalog) ? p.catalog : [],
+          materials: Array.isArray(p.materials) ? p.materials.map(normalizeMaterial) : [],
+          transactions: Array.isArray(p.transactions) ? p.transactions : []
+        };
+      } catch {}
+    }
+
+    async function pullCloud() {
+      const toko = (storeInput.value || 'kreatik-co').trim();
+      document.getElementById('syncStatus').textContent = 'Mengambil...';
+      try {
+        const res = await fetch(`${SYNC_URL}?toko=${encodeURIComponent(toko)}`, { cache: 'no-store' });
+        const json = await res.json();
+        if (json.ok && json.data && typeof json.data === 'object') {
+          state = {
+            updatedAt: json.updated_at || json.data.updatedAt || new Date().toISOString(),
+            openingBalance: { BCA: Number(json.data.openingBalance?.BCA ?? 383371), Cash: Number(json.data.openingBalance?.Cash ?? 20000) },
+            catalog: Array.isArray(json.data.catalog) ? json.data.catalog : [],
+            materials: Array.isArray(json.data.materials) ? json.data.materials.map(normalizeMaterial) : [],
+            transactions: Array.isArray(json.data.transactions) ? json.data.transactions : []
+          };
+          localStorage.setItem(storageKey(), JSON.stringify(state));
+          document.getElementById('syncStatus').textContent = 'Sync: OK';
+        } else {
+          document.getElementById('syncStatus').textContent = json.error ? 'Sync: error' : 'Sync: kosong';
+        }
+      } catch {
+        document.getElementById('syncStatus').textContent = 'Sync: offline';
+      }
+      renderAll();
+    }
+
+    function getFilteredTx() {
+      const y = Number(yearSelect.value);
+      const m = document.getElementById('monthSelect').value;
+      const acc = document.getElementById('accountSelect').value;
+      const type = document.getElementById('typeSelect').value;
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      return state.transactions
+        .filter(t => {
+          const ty = Number(t.year || String(t.date || '').slice(0, 4));
+          if (ty !== y) return false;
+          const tm = String(t.date || '').slice(5, 7);
+          if (m !== 'all' && tm !== m) return false;
+          if (acc !== 'all' && t.account !== acc) return false;
+          if (type !== 'all' && t.type !== type) return false;
+          if (q && !String(t.desc || '').toLowerCase().includes(q)) return false;
+          return true;
+        })
+        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    }
+
+    function renderChart(monthly) {
+      const svg = document.getElementById('monthlyChart');
+      const keys = Object.keys(MONTHS);
+      const maxVal = Math.max(1, ...keys.map(k => Math.max(monthly[k].in, monthly[k].out)));
+      const baseY = 180, maxBarH = 140, slotW = 58, startX = 28;
+      let out = '';
+      keys.forEach((k, i) => {
+        const x = startX + i * slotW;
+        const hIn = Math.round((monthly[k].in / maxVal) * maxBarH);
+        const hOut = Math.round((monthly[k].out / maxVal) * maxBarH);
+        out += `<rect x="${x}" y="${baseY - hIn}" width="18" height="${hIn}" rx="4" fill="#240054"/>`;
+        out += `<rect x="${x + 21}" y="${baseY - hOut}" width="18" height="${hOut}" rx="4" fill="#ff6b00"/>`;
+        out += `<text x="${x + 19}" y="203" text-anchor="middle" font-size="11" fill="#685c7b">${MONTHS[k]}</text>`;
+      });
+      out += `<line x1="16" y1="${baseY}" x2="710" y2="${baseY}" stroke="#dfd5f0" stroke-width="2"/>`;
+      svg.innerHTML = out;
+    }
+
+    function renderAll() {
+      const y = Number(yearSelect.value);
+      const accFilter = document.getElementById('accountSelect').value;
+      document.getElementById('chartYear').textContent = y;
+      document.getElementById('lastSyncInfo').textContent = 'Update terakhir: ' + (state.updatedAt ? new Date(state.updatedAt).toLocaleString('id-ID') : '—');
+
+      let balBca = Number(state.openingBalance.BCA || 0);
+      let balCash = Number(state.openingBalance.Cash || 0);
+      state.transactions.filter(t => Number(t.year || String(t.date || '').slice(0, 4)) <= y).forEach(t => {
+        const d = t.type === 'in' ? Number(t.amount || 0) : -Number(t.amount || 0);
+        if (t.account === 'Cash') balCash += d; else balBca += d;
+      });
+      const totalKas = Math.max(0, balBca) + Math.max(0, balCash);
+      const pctBca = totalKas ? Math.round((Math.max(0, balBca) / totalKas) * 100) : 50;
+      const pctCash = 100 - pctBca;
+
+      document.getElementById('balBca').textContent = fmtRp(balBca);
+      document.getElementById('balCash').textContent = fmtRp(balCash);
+      document.getElementById('balTotal').textContent = fmtRp(balBca + balCash);
+      document.getElementById('barBca').style.width = pctBca + '%';
+      document.getElementById('barCash').style.width = pctCash + '%';
+      document.getElementById('pctBca').textContent = pctBca + '%';
+      document.getElementById('pctCash').textContent = pctCash + '%';
+
+      const yearTx = state.transactions.filter(t => Number(t.year || String(t.date || '').slice(0, 4)) === y);
+      const accStats = {
+        BCA: { open: Number(state.openingBalance.BCA || 0), in: 0, out: 0 },
+        Cash: { open: Number(state.openingBalance.Cash || 0), in: 0, out: 0 }
+      };
+      state.transactions.filter(t => Number(t.year || String(t.date || '').slice(0, 4)) < y).forEach(t => {
+        const d = t.type === 'in' ? Number(t.amount || 0) : -Number(t.amount || 0);
+        if (t.account === 'Cash') accStats.Cash.open += d; else accStats.BCA.open += d;
+      });
+      yearTx.forEach(t => {
+        const g = t.account === 'Cash' ? accStats.Cash : accStats.BCA;
+        if (t.type === 'in') g.in += Number(t.amount || 0); else g.out += Number(t.amount || 0);
+      });
+      document.getElementById('accountBody').innerHTML = ['BCA', 'Cash'].map(k => {
+        const s = accStats[k];
+        return `<tr><td><strong>${k}</strong></td><td class="num">${fmtRp(s.open)}</td><td class="num in">${fmtRp(s.in)}</td><td class="num out">${fmtRp(s.out)}</td><td class="num"><strong>${fmtRp(s.open + s.in - s.out)}</strong></td></tr>`;
+      }).join('');
+
+      const monthly = {};
+      Object.keys(MONTHS_FULL).forEach(m => monthly[m] = { in: 0, out: 0 });
+      yearTx.filter(t => accFilter === 'all' || t.account === accFilter).forEach(t => {
+        const m = String(t.date || '').slice(5, 7);
+        if (!monthly[m]) return;
+        if (t.type === 'in') monthly[m].in += Number(t.amount || 0); else monthly[m].out += Number(t.amount || 0);
+      });
+      renderChart(monthly);
+      document.getElementById('monthlyBody').innerHTML = Object.entries(MONTHS_FULL).map(([m, label]) => {
+        const r = monthly[m], net = r.in - r.out;
+        return `<tr><td>${label}</td><td class="num in">${fmtRp(r.in)}</td><td class="num out">${fmtRp(r.out)}</td><td class="num ${net >= 0 ? 'in' : 'out'}">${fmtRp(net)}</td></tr>`;
+      }).join('');
+
+      const filtered = getFilteredTx();
+      const sumIn = filtered.filter(t => t.type === 'in').reduce((s, t) => s + Number(t.amount || 0), 0);
+      const sumOut = filtered.filter(t => t.type === 'out').reduce((s, t) => s + Number(t.amount || 0), 0);
+      const sumNet = sumIn - sumOut;
+      document.getElementById('sumIn').textContent = fmtRp(sumIn);
+      document.getElementById('sumOut').textContent = fmtRp(sumOut);
+      const netEl = document.getElementById('sumNet');
+      netEl.textContent = fmtRp(sumNet); netEl.className = sumNet >= 0 ? 'in' : 'out';
+      document.getElementById('txCount').textContent = String(filtered.length);
+
+      document.getElementById('txBody').innerHTML = filtered.length
+        ? filtered.map(t => `<tr><td>${escapeHtml(t.date)}</td><td><span class="badge">${escapeHtml(t.account)}</span></td><td class="${t.type === 'in' ? 'in' : 'out'}">${t.type === 'in' ? 'Masuk' : 'Keluar'}</td><td>${escapeHtml(t.desc)}</td><td class="num">${fmtRp(t.amount)}</td></tr>`).join('')
+        : '<tr><td colspan="5" class="muted">Tidak ada transaksi sesuai filter.</td></tr>';
+
+      const notaTx = filtered.filter(t => String(t.desc || '').toLowerCase().includes('pos') || String(t.desc || '').toLowerCase().includes('nota'));
+      document.getElementById('notaHistoryBody').innerHTML = notaTx.length
+        ? notaTx.map(t => `<tr><td>${escapeHtml(t.date)}</td><td>${escapeHtml(t.desc)}</td><td>${escapeHtml(t.account)}</td><td class="num">${fmtRp(t.amount)}</td></tr>`).join('')
+        : '<tr><td colspan="4" class="muted">Belum ada transaksi POS/nota pada filter ini.</td></tr>';
+
+      document.getElementById('catalogBody').innerHTML = state.catalog.length
+        ? state.catalog.map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.category || 'Umum')}</td><td class="num">${fmtRp(c.hpp)}</td><td class="num">${fmtRp(c.price)}</td></tr>`).join('')
+        : '<tr><td colspan="4" class="muted">Katalog kosong.</td></tr>';
+
+      document.getElementById('materialsBody').innerHTML = state.materials.length
+        ? state.materials.map(m => {
+            const unitCost = m.packPrice / Math.max(0.01, m.packQty);
+            return `<tr><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.unit)}</td><td class="num">${fmtRp(m.packPrice)}</td><td class="num">${m.packQty}</td><td class="num"><strong>${fmtRp(Math.round(unitCost))}</strong></td></tr>`;
+          }).join('')
+        : '<tr><td colspan="5" class="muted">Master bahan kosong.</td></tr>';
+
+      document.getElementById('jsonPreview').value = JSON.stringify(state, null, 2);
+    }
+
+    function downloadCsv() {
+      const rows = getFilteredTx();
+      const lines = ['Tanggal,Akun,Jenis,Keterangan,Nominal'];
+      rows.forEach(t => lines.push([t.date || '', t.account || '', t.type === 'in' ? 'Masuk' : 'Keluar', `"${String(t.desc || '').replace(/"/g, '""')}"`, Number(t.amount || 0)].join(',')));
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `dashboard-${storeInput.value.trim() || 'kreatik-co'}-${yearSelect.value}.csv`; a.click();
+    }
+
+    function downloadJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `backup-${storeInput.value.trim() || 'kreatik-co'}-${yearSelect.value}.json`; a.click();
+    }
+
+    document.getElementById('pullBtn').addEventListener('click', pullCloud);
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+    document.getElementById('csvBtn').addEventListener('click', downloadCsv);
+    document.getElementById('jsonBtn').addEventListener('click', downloadJson);
+    ['yearSelect', 'monthSelect', 'accountSelect', 'typeSelect'].forEach(id => document.getElementById(id).addEventListener('change', renderAll));
+    document.getElementById('searchInput').addEventListener('input', renderAll);
+    storeInput.addEventListener('change', () => { loadLocal(); renderAll(); pullCloud(); });
+
+    loadLocal();
+    renderAll();
+    pullCloud();
+  </script>
+</body>
+</html>
