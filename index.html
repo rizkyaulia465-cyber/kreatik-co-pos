@@ -313,9 +313,9 @@
           <input id="searchInput" placeholder="Cari keterangan..." />
         </div>
         <div class="actions">
-          <button id="excelReportBtn">Unduh Laporan Excel (.xls)</button>
-          <button class="ghost" id="csvBtn">Unduh CSV</button>
-          <button class="ghost" id="printReportBtn">Cetak Laporan</button>
+          <button id="excelReportBtn">Unduh Laporan Excel (HP & PC)</button>
+          <button class="ghost" id="csvBtn">Unduh CSV (Koma)</button>
+          <button class="ghost" id="printReportBtn">Cetak / PDF Laporan</button>
         </div>
       </section>
 
@@ -600,7 +600,6 @@
     const getLocalDateStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const fmtRp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const xmlEsc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const unitCost = (m) => Number(m.packPrice || 0) / Math.max(0.01, Number(m.packQty || 1));
 
     const urlParams = new URLSearchParams(location.search);
@@ -1113,14 +1112,12 @@
     exportJsonBtn.addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = `${storageKey()}.json`; a.click(); });
     forcePushBtn.addEventListener('click', async () => { state.updatedAt = new Date().toISOString(); const ok = await pushCloud(); alert(ok ? 'Cloud berhasil ditimpa.' : 'Gagal kirim ke Cloud.'); });
     importJsonBtn.addEventListener('click', () => { try { const p = JSON.parse(importArea.value); state = { ...defaultState(), ...p, transactions: Array.isArray(p.transactions) ? p.transactions.map(normalizeTx) : [], openingBalance: { BCA: Number(p.openingBalance?.BCA ?? 383371), Cash: Number(p.openingBalance?.Cash ?? 20000) } }; saveState(); } catch { alert('JSON tidak valid.'); } });
-    csvBtn.addEventListener('click', () => { const rows = getFilteredTx(); const lines = ['Tanggal,Akun,Jenis,Keterangan,Nominal', ...rows.map(t => [t.date, t.account, t.type === 'in' ? 'Masuk' : 'Keluar', `"${String(t.desc || '').replace(/"/g, '""')}"`, Number(t.amount || 0)].join(','))]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' })); a.download = `laporan-${tokoKey()}-${yearSelect.value}.csv`; a.click(); });
 
-    excelReportBtn.addEventListener('click', () => {
+    function downloadCsvReport(sep = ';', suffix = 'Excel') {
       const y = Number(yearSelect.value);
       const rows = getFilteredTx();
       const toko = tokoKey();
       const yearTx = activeTxList().filter(t => Number(t.year || String(t.date || '').slice(0, 4)) === y);
-
       const monthly = {};
       Object.keys(MONTHS_FULL).forEach(m => monthly[m] = { in: 0, out: 0 });
       yearTx.forEach(t => {
@@ -1133,85 +1130,38 @@
 
       const sumIn = rows.filter(t => t.type === 'in').reduce((s, t) => s + Number(t.amount || 0), 0);
       const sumOut = rows.filter(t => t.type === 'out').reduce((s, t) => s + Number(t.amount || 0), 0);
+      const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
-      const monthlyXmlRows = Object.entries(MONTHS_FULL).map(([m, lbl]) => {
-        const r = monthly[m];
-        return `<Row>
-          <Cell><Data ss:Type="String">${xmlEsc(lbl)}</Data></Cell>
-          <Cell><Data ss:Type="Number">${Number(r.in || 0)}</Data></Cell>
-          <Cell><Data ss:Type="Number">${Number(r.out || 0)}</Data></Cell>
-          <Cell><Data ss:Type="Number">${Number((r.in || 0) - (r.out || 0))}</Data></Cell>
-        </Row>`;
-      }).join('');
+      const lines = [
+        ['Toko', toko, 'Tahun', y, 'Total Kas', balTotal.textContent].map(escCsv).join(sep),
+        ['Saldo BCA', balBca.textContent, 'Saldo Cash', balCash.textContent, 'Arus Kas Bersih', sumIn - sumOut].map(escCsv).join(sep),
+        ['Pemasukan (Filter)', sumIn, 'Pengeluaran (Filter)', sumOut, 'Jumlah Transaksi', rows.length].map(escCsv).join(sep),
+        '',
+        ['REKAP BULANAN', 'Masuk', 'Keluar', 'Selisih'].map(escCsv).join(sep),
+        ...Object.entries(MONTHS_FULL).map(([m, lbl]) => {
+          const r = monthly[m];
+          return [lbl, r.in, r.out, r.in - r.out].map(escCsv).join(sep);
+        }),
+        '',
+        ['Tanggal', 'Akun', 'Jenis', 'Keterangan', 'Nominal'].map(escCsv).join(sep),
+        ...rows.map(t => [
+          t.date,
+          t.account,
+          t.type === 'in' ? 'Masuk' : 'Keluar',
+          t.desc,
+          Number(t.amount || 0)
+        ].map(escCsv).join(sep))
+      ];
 
-      const txXmlRows = rows.map(t => `<Row>
-        <Cell><Data ss:Type="String">${xmlEsc(t.date)}</Data></Cell>
-        <Cell><Data ss:Type="String">${xmlEsc(t.account)}</Data></Cell>
-        <Cell><Data ss:Type="String">${t.type === 'in' ? 'Masuk' : 'Keluar'}</Data></Cell>
-        <Cell><Data ss:Type="String">${xmlEsc(t.desc)}</Data></Cell>
-        <Cell><Data ss:Type="Number">${Number(t.amount || 0)}</Data></Cell>
-      </Row>`).join('');
-
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
-  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
-  <Worksheet ss:Name="Dashboard ${xmlEsc(y)}">
-    <Table>
-      <Row>
-        <Cell><Data ss:Type="String">Toko</Data></Cell>
-        <Cell><Data ss:Type="String">${xmlEsc(toko)}</Data></Cell>
-        <Cell><Data ss:Type="String">Tahun</Data></Cell>
-        <Cell><Data ss:Type="Number">${y}</Data></Cell>
-      </Row>
-      <Row>
-        <Cell><Data ss:Type="String">Total Kas</Data></Cell>
-        <Cell><Data ss:Type="String">${xmlEsc(balTotal.textContent)}</Data></Cell>
-        <Cell><Data ss:Type="String">Saldo BCA</Data></Cell>
-        <Cell><Data ss:Type="String">${xmlEsc(balBca.textContent)}</Data></Cell>
-      </Row>
-      <Row>
-        <Cell><Data ss:Type="String">Saldo Cash</Data></Cell>
-        <Cell><Data ss:Type="String">${xmlEsc(balCash.textContent)}</Data></Cell>
-        <Cell><Data ss:Type="String">Arus Kas Bersih (Filter)</Data></Cell>
-        <Cell><Data ss:Type="Number">${Number(sumIn - sumOut)}</Data></Cell>
-      </Row>
-      <Row>
-        <Cell><Data ss:Type="String">Pemasukan (Filter)</Data></Cell>
-        <Cell><Data ss:Type="Number">${Number(sumIn)}</Data></Cell>
-        <Cell><Data ss:Type="String">Pengeluaran (Filter)</Data></Cell>
-        <Cell><Data ss:Type="Number">${Number(sumOut)}</Data></Cell>
-      </Row>
-      <Row/>
-      <Row>
-        <Cell><Data ss:Type="String">Bulan</Data></Cell>
-        <Cell><Data ss:Type="String">Masuk</Data></Cell>
-        <Cell><Data ss:Type="String">Keluar</Data></Cell>
-        <Cell><Data ss:Type="String">Selisih</Data></Cell>
-      </Row>
-      ${monthlyXmlRows}
-    </Table>
-  </Worksheet>
-  <Worksheet ss:Name="Transaksi ${xmlEsc(y)}">
-    <Table>
-      <Row>
-        <Cell><Data ss:Type="String">Tanggal</Data></Cell>
-        <Cell><Data ss:Type="String">Akun</Data></Cell>
-        <Cell><Data ss:Type="String">Jenis</Data></Cell>
-        <Cell><Data ss:Type="String">Keterangan</Data></Cell>
-        <Cell><Data ss:Type="String">Nominal</Data></Cell>
-      </Row>
-      ${txXmlRows}
-    </Table>
-  </Worksheet>
-</Workbook>`;
-
-      const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `Laporan-${toko}-${y}.xls`;
+      a.download = `Laporan-${suffix}-${toko}-${y}.csv`;
       a.click();
-    });
+    }
+
+    excelReportBtn.addEventListener('click', () => downloadCsvReport(';', 'Excel'));
+    csvBtn.addEventListener('click', () => downloadCsvReport(',', 'CSV'));
 
     printReportBtn.addEventListener('click', () => window.print());
     pullBtn.addEventListener('click', () => pullCloud(true));
