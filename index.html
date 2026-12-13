@@ -315,7 +315,7 @@
           <input id="searchInput" placeholder="Cari keterangan..." />
         </div>
         <div class="actions">
-          <button id="excelReportBtn">Unduh Excel Modern (.xlsx)</button>
+          <button id="excelReportBtn">Unduh Laporan (.xlsx)</button>
           <button class="ghost" id="csvBtn">Unduh CSV</button>
           <button class="ghost" id="printReportBtn">Cetak / PDF Laporan</button>
         </div>
@@ -1227,7 +1227,7 @@
       ws.getRow(2).height = 20;
       ws.getRow(3).height = 10;
 
-      // KPI Cards (Baris 4-5 & 7-8)
+      // KPI Cards (Baris 4-5)
       const kpiRow1 = [
         { label: 'TOTAL KAS', val: bBca + bCash, accent: 'FFEFFF00' },
         { label: 'SALDO BCA', val: bBca, accent: 'FFFFFFFF' },
