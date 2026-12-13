@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kreatik.co — Dashboard, POS Nota & Keuangan</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#240054" />
+  <link rel="apple-touch-icon" href="./logo.png" />
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
     :root {
@@ -1148,7 +1151,6 @@
       triggerBlobDownload(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' }), `Laporan-${toko}-${y}.csv`);
     }
 
-    // Format Rupiah yang aman untuk Excel & Google Sheets (tanpa tanda kutip ganda yang sering bikin parser Sheets rewel)
     const IDR_FMT = '[$-421]Rp #,##0;-[$-421]Rp #,##0;[$-421]Rp 0';
     const thinBorder = {
       top: { style: 'thin', color: { argb: 'FFE4DCF2' } },
@@ -1357,7 +1359,7 @@
           cell.border = thinBorder;
         });
 
-        const totRowNum = 15 + MONTH_KEYS.length; // 27
+        const totRowNum = 15 + MONTH_KEYS.length;
         const totalInYear = Math.max(1, MONTH_KEYS.reduce((s, m) => s + Number(monthly[m].in || 0), 0));
 
         MONTH_KEYS.forEach((m, idx) => {
@@ -1599,6 +1601,12 @@
       posCatalogSelect.innerHTML = '<option value="">-- Pilih dari Katalog --</option>' + state.catalog.map(c => `<option value="${c.id}">${esc(c.name)} (${fmtRp(c.price)})</option>`).join('');
       hppMaterial.innerHTML = '<option value="">-- Pilih bahan --</option>' + state.materials.map(m => `<option value="${m.id}">${esc(m.name)} (${fmtRp(Math.round(unitCost(m)))}/${esc(m.unit)})</option>`).join('');
       renderCart(); calcHpp();
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
     }
 
     updateMatPreview(); renderAll(); pullCloud(false);
