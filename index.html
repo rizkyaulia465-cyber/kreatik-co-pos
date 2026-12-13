@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kreatik.co — Dashboard, POS Nota & Keuangan</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --violet: #240054;
@@ -313,8 +314,8 @@
           <input id="searchInput" placeholder="Cari keterangan..." />
         </div>
         <div class="actions">
-          <button id="excelReportBtn">Unduh Laporan Excel (HP & PC)</button>
-          <button class="ghost" id="csvBtn">Unduh CSV (Koma)</button>
+          <button id="excelReportBtn">Unduh Excel (.xlsx)</button>
+          <button class="ghost" id="csvBtn">Unduh CSV</button>
           <button class="ghost" id="printReportBtn">Cetak / PDF Laporan</button>
         </div>
       </section>
@@ -1113,10 +1114,33 @@
     forcePushBtn.addEventListener('click', async () => { state.updatedAt = new Date().toISOString(); const ok = await pushCloud(); alert(ok ? 'Cloud berhasil ditimpa.' : 'Gagal kirim ke Cloud.'); });
     importJsonBtn.addEventListener('click', () => { try { const p = JSON.parse(importArea.value); state = { ...defaultState(), ...p, transactions: Array.isArray(p.transactions) ? p.transactions.map(normalizeTx) : [], openingBalance: { BCA: Number(p.openingBalance?.BCA ?? 383371), Cash: Number(p.openingBalance?.Cash ?? 20000) } }; saveState(); } catch { alert('JSON tidak valid.'); } });
 
-    function downloadCsvReport(sep = ';', suffix = 'Excel') {
+    function downloadCsvFallback() {
       const y = Number(yearSelect.value);
       const rows = getFilteredTx();
       const toko = tokoKey();
+      const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [
+        ['Tanggal', 'Akun', 'Jenis', 'Keterangan', 'Nominal'].map(escCsv).join(','),
+        ...rows.map(t => [t.date, t.account, t.type === 'in' ? 'Masuk' : 'Keluar', t.desc, Number(t.amount || 0)].map(escCsv).join(','))
+      ];
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Laporan-${toko}-${y}.csv`;
+      a.click();
+    }
+
+    excelReportBtn.addEventListener('click', () => {
+      const y = Number(yearSelect.value);
+      const rows = getFilteredTx();
+      const toko = tokoKey();
+
+      if (typeof XLSX === 'undefined') {
+        alert('Library Excel offline/gagal dimuat. Mengunduh CSV sebagai cadangan.');
+        downloadCsvFallback();
+        return;
+      }
+
       const yearTx = activeTxList().filter(t => Number(t.year || String(t.date || '').slice(0, 4)) === y);
       const monthly = {};
       Object.keys(MONTHS_FULL).forEach(m => monthly[m] = { in: 0, out: 0 });
@@ -1130,38 +1154,43 @@
 
       const sumIn = rows.filter(t => t.type === 'in').reduce((s, t) => s + Number(t.amount || 0), 0);
       const sumOut = rows.filter(t => t.type === 'out').reduce((s, t) => s + Number(t.amount || 0), 0);
-      const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
-      const lines = [
-        ['Toko', toko, 'Tahun', y, 'Total Kas', balTotal.textContent].map(escCsv).join(sep),
-        ['Saldo BCA', balBca.textContent, 'Saldo Cash', balCash.textContent, 'Arus Kas Bersih', sumIn - sumOut].map(escCsv).join(sep),
-        ['Pemasukan (Filter)', sumIn, 'Pengeluaran (Filter)', sumOut, 'Jumlah Transaksi', rows.length].map(escCsv).join(sep),
-        '',
-        ['REKAP BULANAN', 'Masuk', 'Keluar', 'Selisih'].map(escCsv).join(sep),
+      const dashSheetData = [
+        ['Toko', toko, 'Tahun', y],
+        ['Total Kas', balTotal.textContent, 'Saldo BCA', balBca.textContent],
+        ['Saldo Cash', balCash.textContent, 'Arus Kas Bersih (Filter)', sumIn - sumOut],
+        ['Pemasukan (Filter)', sumIn, 'Pengeluaran (Filter)', sumOut],
+        [],
+        ['Bulan', 'Masuk', 'Keluar', 'Selisih'],
         ...Object.entries(MONTHS_FULL).map(([m, lbl]) => {
           const r = monthly[m];
-          return [lbl, r.in, r.out, r.in - r.out].map(escCsv).join(sep);
-        }),
-        '',
-        ['Tanggal', 'Akun', 'Jenis', 'Keterangan', 'Nominal'].map(escCsv).join(sep),
-        ...rows.map(t => [
-          t.date,
-          t.account,
-          t.type === 'in' ? 'Masuk' : 'Keluar',
-          t.desc,
-          Number(t.amount || 0)
-        ].map(escCsv).join(sep))
+          return [lbl, Number(r.in || 0), Number(r.out || 0), Number((r.in || 0) - (r.out || 0))];
+        })
       ];
 
-      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `Laporan-${suffix}-${toko}-${y}.csv`;
-      a.click();
-    }
+      const txSheetData = [
+        ['Tanggal', 'Akun', 'Jenis', 'Keterangan', 'Nominal'],
+        ...rows.map(t => [
+          String(t.date || ''),
+          String(t.account || ''),
+          t.type === 'in' ? 'Masuk' : 'Keluar',
+          String(t.desc || ''),
+          Number(t.amount || 0)
+        ])
+      ];
 
-    excelReportBtn.addEventListener('click', () => downloadCsvReport(';', 'Excel'));
-    csvBtn.addEventListener('click', () => downloadCsvReport(',', 'CSV'));
+      const wb = XLSX.utils.book_new();
+      const wsDash = XLSX.utils.aoa_to_sheet(dashSheetData);
+      const wsTx = XLSX.utils.aoa_to_sheet(txSheetData);
+      wsDash['!cols'] = [{ wch: 22 }, { wch: 18 }, { wch: 22 }, { wch: 18 }];
+      wsTx['!cols'] = [{ wch: 14 }, { wch: 10 }, { wch: 10 }, { wch: 36 }, { wch: 16 }];
+
+      XLSX.utils.book_append_sheet(wb, wsDash, `Dashboard ${y}`);
+      XLSX.utils.book_append_sheet(wb, wsTx, `Transaksi ${y}`);
+      XLSX.writeFile(wb, `Laporan-${toko}-${y}.xlsx`);
+    });
+
+    csvBtn.addEventListener('click', downloadCsvFallback);
 
     printReportBtn.addEventListener('click', () => window.print());
     pullBtn.addEventListener('click', () => pullCloud(true));
