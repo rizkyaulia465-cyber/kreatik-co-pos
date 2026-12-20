@@ -2,132 +2,260 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kreatik.co — POS & Keuangan</title>
-<meta name="theme-color" content="#2b0f6b">
-<meta name="description" content="Dashboard, nota POS, katalog produk, master bahan, dan kalkulator HPP kreatik.co dengan tampilan modern dan ekspor laporan.">
+<meta name="theme-color" content="#260c63">
+<meta name="description" content="Dashboard, nota POS, katalog produk, master bahan, dan keuangan kreatik.co.">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./logo.png">
 <link rel="apple-touch-icon" href="./logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f5f3fb;--card:#ffffff;--ink:#1b0d45;--muted:#6a6387;--line:#e4dff2;
-  --btn:#2b0f6b;--btn-ink:#ffffff;--accent:#f4ee1a;--accent-ink:#1b0d45;--soft:#ede9fa;
-  --good:#0e8a5b;--bad:#cf3350;--warn:#a86a00;
-  --f-display:'Bricolage Grotesque','Figtree',system-ui,sans-serif;--f-body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --bg:#f4f2fa;--bg-grad:radial-gradient(900px 420px at 85% -10%, rgba(244,238,26,.14), transparent 60%), radial-gradient(700px 360px at 10% 0%, rgba(43,15,107,.08), transparent 60%);
+  --card:#ffffff;--ink:#180b3d;--muted:#686084;--line:#e5e0f4;
+  --brand:#260c63;--brand-2:#3d1a91;--btn:#260c63;--btn-ink:#ffffff;
+  --accent:#f4ee1a;--accent-ink:#180b3d;--soft:#eeebf8;--soft-2:#f8f6fd;
+  --good:#0c8758;--bad:#cd304d;--warn:#a86a00;
+  --shadow:0 10px 28px -18px rgba(24,11,61,.35);
+  --shadow-sm:0 4px 12px -6px rgba(24,11,61,.18);
+  --r:18px;--r-sm:12px;
+  --f-display:'Bricolage Grotesque','Figtree',system-ui,sans-serif;
+  --f-body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#110a28;--card:#1b1240;--ink:#efeaff;--muted:#a59bc9;--line:#2f2360;
-  --btn:#f4ee1a;--btn-ink:#1b0d45;--soft:#251a55;--good:#3ed598;--bad:#ff7088;--warn:#ffc04d;color-scheme:dark}}
+  --bg:#0e0821;--bg-grad:radial-gradient(800px 400px at 85% -10%, rgba(244,238,26,.09), transparent 60%), radial-gradient(600px 300px at 10% 0%, rgba(92,51,196,.22), transparent 60%);
+  --card:#170f36;--ink:#f0ecff;--muted:#a49ac7;--line:#2d2159;
+  --brand:#1e0b4e;--brand-2:#35197e;--btn:#f4ee1a;--btn-ink:#180b3d;
+  --soft:#22174c;--soft-2:#1d1342;
+  --good:#3ed598;--bad:#ff6f87;--warn:#ffc04d;
+  --shadow:0 14px 32px -16px rgba(0,0,0,.6);
+  --shadow-sm:0 6px 16px -8px rgba(0,0,0,.45);
+  color-scheme:dark;
+}}
 :root[data-theme="dark"]{
-  --bg:#110a28;--card:#1b1240;--ink:#efeaff;--muted:#a59bc9;--line:#2f2360;
-  --btn:#f4ee1a;--btn-ink:#1b0d45;--soft:#251a55;--good:#3ed598;--bad:#ff7088;--warn:#ffc04d;color-scheme:dark}
-*{box-sizing:border-box}
+  --bg:#0e0821;--bg-grad:radial-gradient(800px 400px at 85% -10%, rgba(244,238,26,.09), transparent 60%), radial-gradient(600px 300px at 10% 0%, rgba(92,51,196,.22), transparent 60%);
+  --card:#170f36;--ink:#f0ecff;--muted:#a49ac7;--line:#2d2159;
+  --brand:#1e0b4e;--brand-2:#35197e;--btn:#f4ee1a;--btn-ink:#180b3d;
+  --soft:#22174c;--soft-2:#1d1342;
+  --good:#3ed598;--bad:#ff6f87;--warn:#ffc04d;
+  --shadow:0 14px 32px -16px rgba(0,0,0,.6);
+  --shadow-sm:0 6px 16px -8px rgba(0,0,0,.45);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);-webkit-text-size-adjust:100%}
-h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+body{
+  background:var(--bg);background-image:var(--bg-grad);background-attachment:fixed;
+  color:var(--ink);font:15px/1.55 var(--f-body);-webkit-text-size-adjust:100%;min-height:100vh;
+}
+h1,h2,h3{font-family:var(--f-display);margin:0;letter-spacing:-.015em;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 5px var(--btn)}
 .num{font-variant-numeric:tabular-nums}
-.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-header.top{background:#2b0f6b;color:#fff;position:relative;overflow:hidden}
-header.top::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;background:var(--accent);opacity:.12;transform:rotate(18deg);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
-.hd{display:flex;align-items:center;gap:14px;padding:16px 0;position:relative;z-index:1;flex-wrap:wrap}
-.hd img{width:52px;height:52px;border-radius:14px;background:#fff;object-fit:cover;flex:none}
+/* HEADER */
+header.top{
+  background:linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
+  color:#fff;position:relative;overflow:hidden;
+}
+header.top::after{
+  content:"";position:absolute;right:-50px;top:-70px;width:240px;height:240px;
+  background:var(--accent);opacity:.13;transform:rotate(18deg);
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  pointer-events:none;
+}
+.hd{display:flex;align-items:center;gap:14px;padding:18px 0 14px;position:relative;z-index:1;flex-wrap:wrap}
+.logo-box{
+  width:50px;height:50px;border-radius:14px;background:#fff;
+  display:grid;place-items:center;overflow:hidden;flex:none;
+  box-shadow:0 8px 20px -10px rgba(0,0,0,.45);font-family:var(--f-display);font-weight:800;font-size:20px;color:#260c63;
+}
+.logo-box img{width:100%;height:100%;object-fit:cover;display:block}
 .hd h1{font-size:24px;font-weight:800;line-height:1.1}
 .hd h1 b{color:var(--accent);font-weight:800}
-.hd p{margin:2px 0 0;font-size:13px;opacity:.78}
+.hd p{margin:2px 0 0;font-size:13px;opacity:.82}
 .hd .sp{flex:1}
-.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;white-space:nowrap}
-.chip i{width:8px;height:8px;border-radius:50%;background:#43e0a0}
-nav.tabs{position:sticky;top:0;z-index:20;background:#2b0f6b;border-top:1px solid rgba(255,255,255,.1);box-shadow:0 6px 16px -10px rgba(0,0,0,.5)}
-nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-top:6px}
-nav.tabs a{flex:none;color:#d9d0ff;text-decoration:none;font-weight:600;font-size:14px;padding:10px 14px;border-radius:10px 10px 0 0;border-bottom:3px solid transparent}
-nav.tabs a:hover{color:#fff}
-nav.tabs a[aria-current="page"]{color:#fff;border-bottom-color:var(--accent);background:rgba(255,255,255,.08)}
-main{padding:20px 0 60px}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;
+  padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.14);
+  backdrop-filter:blur(6px);color:#fff;white-space:nowrap;border:1px solid rgba(255,255,255,.14);
+}
+.chip i{width:8px;height:8px;border-radius:50%;background:#43e0a0;box-shadow:0 0 0 3px rgba(67,224,160,.25)}
 
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-.grid{display:grid;gap:14px}
+/* NAV TABS */
+nav.tabs{
+  position:sticky;top:0;z-index:30;
+  background:rgba(38,12,99,.92);backdrop-filter:blur(12px);
+  border-top:1px solid rgba(255,255,255,.1);
+  box-shadow:0 10px 24px -16px rgba(0,0,0,.55);
+}
+nav.tabs .wrap{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 16px}
+nav.tabs .wrap::-webkit-scrollbar{display:none}
+nav.tabs a{
+  flex:none;color:#ded6ff;text-decoration:none;font-weight:600;font-size:13.5px;
+  padding:8px 14px;border-radius:99px;transition:all .18s ease;
+  display:inline-flex;align-items:center;gap:6px;
+}
+nav.tabs a:hover{color:#fff;background:rgba(255,255,255,.1)}
+nav.tabs a[aria-current="page"]{
+  color:#180b3d;background:var(--accent);font-weight:700;
+  box-shadow:0 4px 12px -4px rgba(244,238,26,.45);
+}
+
+main{padding:22px 0 72px}
+
+/* CARDS & LAYOUT */
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:20px;box-shadow:var(--shadow);
+}
+.grid{display:grid;gap:16px}
 .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.stack{display:flex;flex-direction:column;gap:14px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.stack{display:flex;flex-direction:column;gap:16px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .row>*{min-width:0}
-.sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.sec-h h2{font-size:19px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.sec-h h2{font-size:18.5px;font-weight:700}
 .sub{color:var(--muted);font-size:13px}
-label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em;text-transform:uppercase;flex:1 1 140px}
+
+/* FORMS & BUTTONS */
+label.f{
+  display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;
+  color:var(--muted);letter-spacing:.04em;text-transform:uppercase;flex:1 1 140px;
+}
 label.f.sm{flex:0 1 110px}
-input,select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;min-height:42px;font-size:15px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink)}
-input:focus,select:focus,textarea:focus{border-color:var(--btn)}
-textarea{resize:vertical;min-height:70px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 16px;border-radius:10px;border:1.5px solid var(--btn);background:var(--btn);color:var(--btn-ink);font-weight:700;cursor:pointer;white-space:nowrap}
-.btn:hover{filter:brightness(1.12)}
+input,select,textarea{
+  background:var(--soft-2);border:1.5px solid var(--line);border-radius:var(--r-sm);
+  padding:9px 12px;width:100%;min-height:44px;font-size:15px;
+  text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink);
+  transition:border-color .15s, background .15s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--btn);background:var(--card);outline:none}
+textarea{resize:vertical;min-height:74px}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:44px;padding:0 18px;border-radius:var(--r-sm);
+  border:1.5px solid var(--btn);background:var(--btn);color:var(--btn-ink);
+  font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;
+  transition:transform .12s ease, filter .15s ease, border-color .15s ease;
+}
+.btn:hover{filter:brightness(1.1)}
+.btn:active{transform:scale(.98)}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
-.btn.ghost:hover{border-color:var(--btn)}
+.btn.ghost:hover{border-color:var(--btn);background:var(--soft-2)}
 .btn.yel{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.btn.danger{background:transparent;color:var(--bad);border-color:var(--line)}
-.btn.sm{min-height:34px;padding:0 11px;font-size:13px;border-radius:8px}
-.btn[disabled]{opacity:.5;cursor:not-allowed}
-.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.btn.danger{background:transparent;color:var(--bad);border-color:color-mix(in srgb,var(--bad) 30%,transparent)}
+.btn.danger:hover{background:color-mix(in srgb,var(--bad) 10%,transparent);border-color:var(--bad)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px;border-radius:9px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+
+/* TABLE */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:10px 12px;background:var(--soft);white-space:nowrap}
-td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:middle}
+th{
+  font-size:11px;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--muted);text-align:left;padding:11px 13px;background:var(--soft);white-space:nowrap;
+}
+td{padding:11px 13px;border-top:1px solid var(--line);vertical-align:middle}
+tbody tr:hover{background:var(--soft-2)}
 td.r,th.r{text-align:right}
-tr.del td{opacity:.5;text-decoration:line-through}
-.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--soft)}
-.pill.in{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+tr.del td{opacity:.48;text-decoration:line-through}
+.pill{display:inline-flex;align-items:center;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft)}
+.pill.in{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
 .pill.out{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
 .pos{color:var(--good)}.neg{color:var(--bad)}
 .act{display:flex;gap:6px;justify-content:flex-end}
-.empty{padding:26px;text-align:center;color:var(--muted)}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw}
-#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-.modal{position:fixed;inset:0;background:rgba(10,4,30,.6);display:grid;place-items:center;padding:16px;z-index:90}
-.modal .card{max-width:380px;width:100%}
+.empty{padding:30px 18px;text-align:center;color:var(--muted);font-size:14px}
 
-.kpi{display:grid;gap:12px;grid-template-columns:1.4fr 1fr 1fr}
-@media(max-width:640px){.kpi{grid-template-columns:1fr 1fr}.kpi .big{grid-column:1/-1}}
-.big{background:#2b0f6b;color:#fff;border-radius:16px;padding:20px;position:relative;overflow:hidden}
-.big::after{content:"";position:absolute;right:-18px;bottom:-30px;width:130px;height:130px;background:var(--accent);opacity:.9;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
-.big small,.k small{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
-.big b{display:block;font-family:var(--f-display);font-size:34px;line-height:1.15;margin-top:4px;position:relative;z-index:1}
-.k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-.k small{color:var(--muted);opacity:1}.k b{display:block;font-family:var(--f-display);font-size:22px;margin-top:4px}
+/* KPI */
+.kpi{display:grid;gap:14px;grid-template-columns:1.45fr 1fr 1fr}
+@media(max-width:680px){.kpi{grid-template-columns:1fr 1fr}.kpi .big{grid-column:1/-1}}
+.big{
+  background:linear-gradient(135deg, #260c63 0%, #441ca3 100%);
+  color:#fff;border-radius:var(--r);padding:22px;position:relative;overflow:hidden;
+  box-shadow:0 16px 32px -16px rgba(38,12,99,.55);
+}
+.big::after{
+  content:"";position:absolute;right:-20px;bottom:-32px;width:138px;height:138px;
+  background:var(--accent);opacity:.92;
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+}
+.big small,.k small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.78}
+.big b{display:block;font-family:var(--f-display);font-size:36px;line-height:1.12;margin-top:6px;position:relative;z-index:1}
+.k{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:18px;box-shadow:var(--shadow-sm);
+}
+.k small{color:var(--muted);opacity:1}
+.k b{display:block;font-family:var(--f-display);font-size:23px;margin-top:6px}
+.k.mini{background:var(--soft-2);box-shadow:none;padding:14px 16px}
+.k.mini b{font-size:20px}
+
 .comp{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--soft)}
-.comp i{display:block;height:100%}
+.comp i{display:block;height:100%;transition:width .35s ease}
 svg.ch text{fill:var(--muted);font-size:11px;font-family:var(--f-body)}
-.lg{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.lg{display:flex;gap:14px;font-size:12.5px;color:var(--muted);align-items:center}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
 
-.layout{display:grid;gap:16px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+/* POS & RECEIPT */
+.layout{display:grid;gap:18px;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);align-items:start}
 @media(max-width:860px){.layout{grid-template-columns:1fr}}
-.pay{display:flex;gap:8px}.pay button{flex:1;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
-.pay button[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
-.paper{background:#fff;color:#1b0d45;border-radius:14px;padding:22px 20px;box-shadow:0 10px 30px -14px rgba(27,13,69,.5);border:1px solid #e4dff2;max-width:420px;margin:0 auto;font-family:'Figtree',sans-serif}
-.paper .hd2{text-align:center;border-bottom:2px dashed #cfc7ea;padding-bottom:12px;margin-bottom:12px}
-.paper .hd2 img{width:84px;height:84px;object-fit:contain}
-.paper .hd2 b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:20px}
-.paper .meta{display:flex;justify-content:space-between;font-size:12.5px;color:#6a6387;gap:8px;flex-wrap:wrap}
-.paper table{font-size:13.5px;margin:10px 0}.paper th{background:none;color:#6a6387;padding:4px 0}.paper td{padding:6px 0;border-top:1px solid #eee9f8}
-.paper .tot{display:flex;justify-content:space-between;align-items:center;background:#2b0f6b;color:#fff;border-radius:10px;padding:11px 14px;font-weight:700}
+.pay{display:flex;gap:8px}
+.pay button{
+  flex:1;min-height:46px;border-radius:var(--r-sm);border:1.5px solid var(--line);
+  background:var(--soft-2);font-weight:700;cursor:pointer;transition:all .15s ease;
+}
+.pay button[aria-pressed="true"]{
+  background:var(--btn);color:var(--btn-ink);border-color:var(--btn);
+  box-shadow:0 6px 16px -8px rgba(38,12,99,.45);
+}
+.paper{
+  background:#fff;color:#180b3d;border-radius:18px;padding:24px 20px;
+  box-shadow:0 18px 40px -20px rgba(24,11,61,.45);
+  border:1px solid #e5e0f4;max-width:420px;margin:0 auto;font-family:'Figtree',sans-serif;
+}
+.paper .hd2{text-align:center;border-bottom:2px dashed #cfc7ea;padding-bottom:14px;margin-bottom:12px}
+.paper .hd2 img{width:76px;height:76px;object-fit:contain;border-radius:14px;margin-bottom:6px}
+.paper .hd2 b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:21px}
+.paper .meta{display:flex;justify-content:space-between;font-size:12.5px;color:#686084;gap:8px;flex-wrap:wrap}
+.paper table{font-size:13.5px;margin:12px 0}
+.paper th{background:none;color:#686084;padding:5px 0}
+.paper td{padding:7px 0;border-top:1px solid #eee9f8}
+.paper .tot{
+  display:flex;justify-content:space-between;align-items:center;
+  background:linear-gradient(135deg,#260c63,#411b9b);color:#fff;
+  border-radius:12px;padding:12px 15px;font-weight:700;
+}
 .paper .tot b{color:#f4ee1a;font-family:'Bricolage Grotesque',sans-serif;font-size:22px}
-.paper .pm{text-align:center;margin-top:14px;font-size:13px}
-.paper .pm img{width:210px;max-width:100%;display:block;margin:8px auto;border-radius:8px}
-.paper .ty{text-align:center;margin-top:14px;font-weight:600;font-size:13px}
+.paper .pm{text-align:center;margin-top:16px;font-size:13px}
+.paper .pm img{width:200px;max-width:100%;display:block;margin:8px auto;border-radius:10px;border:1px solid #eee9f8}
+.paper .ty{text-align:center;margin-top:14px;font-weight:600;font-size:13px;color:#3d3559}
+
+/* TOAST & MODAL */
+#toast{
+  position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(28px);
+  background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;
+  font-weight:600;font-size:14px;opacity:0;pointer-events:none;
+  transition:.22s ease;z-index:99;max-width:90vw;box-shadow:0 12px 28px -12px rgba(0,0,0,.5);
+}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.modal{position:fixed;inset:0;background:rgba(10,4,30,.62);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px;z-index:90}
+.modal .card{max-width:380px;width:100%}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="wrap hd">
-    <img id="logo" alt="Logo kreatik.co" src="./logo.png">
-    <div><h1>kreatik<b>.</b>co</h1><p>Dashboard, nota POS, dan keuangan</p></div>
+    <div class="logo-box" id="logoWrap"><img id="logo" alt="Logo kreatik.co" src="./logo.png" onerror="this.style.display='none';this.parentElement.textContent='K'"></div>
+    <div><h1>kreatik<b>.</b>co</h1><p>POS, nota pembelian & keuangan</p></div>
     <div class="sp"></div>
     <span class="chip" id="status"><i></i><span>Siap</span></span>
   </div>
@@ -136,7 +264,7 @@ svg.ch text{fill:var(--muted);font-size:11px;font-family:var(--f-body)}
 <main class="wrap" id="view" aria-live="polite"></main>
 <div id="toast" role="status"></div>
 
-<script type="application/json" id="seed">{"updatedAt": "2026-12-19T23:47:40.133Z", "openingBalance": {"BCA": 383371, "Cash": 22000}, "catalog": [{"id": "c_1796993204393", "name": "Stiker Glossy A4", "category": "Cetak", "hpp": 4649, "price": 8000}, {"id": "c_1796993879678", "name": "Print Hitam Putih", "category": "Cetak", "hpp": 283, "price": 500}, {"id": "c_1796993923223", "name": "Print Warna Dokumen", "category": "Cetak", "hpp": 482, "price": 800}, {"id": "c_1796993984714", "name": "Kartu nama 1 box (100pcs)", "category": "Cetak", "hpp": 16000, "price": 24000}, {"id": "c_1796996117021", "name": "1/2 Folio, 1 ply Nota", "category": "Cetak", "hpp": 8500, "price": 13000}, {"id": "c_1796996734855", "name": "1/2 Folio, 2 ply Nota", "category": "Cetak", "hpp": 12000, "price": 16000}, {"id": "c_1796996826280", "name": "1/2 Folio, 3 ply Nota", "category": "Cetak", "hpp": 15500, "price": 18000}, {"id": "c_1796996950388", "name": "A4, 1 ply Nota", "category": "Cetak", "hpp": 8040, "price": 18000}, {"id": "c_1796997035239", "name": "A4, 2 ply Nota", "category": "Cetak", "hpp": 13000, "price": 25000}, {"id": "c_1796997057683", "name": "A4, 3 ply Nota", "category": "Cetak", "hpp": 16500, "price": 28000}, {"id": "c_1796997182603", "name": "1/4 folio, 1 ply Nota", "category": "Cetak", "hpp": 5500, "price": 7200}, {"id": "c_1796997207105", "name": "1/4 folio, 2 ply Nota", "category": "Cetak", "hpp": 9000, "price": 13000}, {"id": "c_1796997231601", "name": "1/4 folio, 3 ply Nota", "category": "Cetak", "hpp": 12500, "price": 18000}, {"id": "c_1796997332661", "name": "Folio, 1 ply Nota", "category": "Cetak", "hpp": 9500, "price": 18000}, {"id": "c_1796997348318", "name": "Folio, 2 ply Nota", "category": "Cetak", "hpp": 13000, "price": 21000}, {"id": "c_1796997369315", "name": "Folio, 3 ply Nota", "category": "Cetak", "hpp": 16500, "price": 26000}, {"id": "c_1796997446261", "name": "1/3 folio, 1 ply Nota", "category": "Cetak", "hpp": 5500, "price": 6000}, {"id": "c_1796997474156", "name": "1/3 folio, 2 ply Nota", "category": "Cetak", "hpp": 9000, "price": 10800}, {"id": "c_1796997500264", "name": "1/3 folio, 3 ply Nota", "category": "Cetak", "hpp": 12500, "price": 18000}, {"id": "c_1796997755130", "name": "Stiker Vinyl Transparant", "category": "Cetak", "hpp": 5900, "price": 12000}, {"id": "c_1796997869681", "name": "Undangan Cetak (Free Plastik + Label Stiker)", "category": "Cetak", "hpp": 800, "price": 1500}, {"id": "c_1797040832636", "name": "Stiker Label Nama Buku (1 pack : 20 pcs)", "category": "Cetak", "hpp": 7650, "price": 18000}], "materials": [{"id": "m3", "name": "Briefcard 150 gsm", "unit": "lembar", "packPrice": 30000, "packQty": 100}, {"id": "m_1796986374348", "name": "HVS Paperone 75grm A4", "unit": "Lembar", "packPrice": 40800, "packQty": 500}, {"id": "m_1796988877179", "name": "Artpaper 240gsm SUN A4", "unit": "Lembar", "packPrice": 20000, "packQty": 20}, {"id": "m_1796988915074", "name": "Glossy A4 240gsm SUN", "unit": "Lembar", "packPrice": 21000, "packQty": 20}, {"id": "m_1796989389700", "name": "Stiker Glossy Ultra Thin 90gr SUN", "unit": "Lembar", "packPrice": 33000, "packQty": 20}, {"id": "m_1796989545524", "name": "Foto Glossy 120gr SUN", "unit": "Lembar", "packPrice": 10000, "packQty": 20}, {"id": "m_1796989823881", "name": "Stiker Vinyl Transparan A4 GKTech", "unit": "Lembar", "packPrice": 29000, "packQty": 10}, {"id": "m_1796990019541", "name": "NCR", "unit": "Lembar", "packPrice": 70000, "packQty": 500}], "transactions": [{"id": "t_1797025920785", "year": 2026, "date": "2026-12-12", "type": "out", "account": "BCA", "desc": "Stiker + pisau cutter circle SUN", "amount": 77000, "updatedAt": "2026-12-12", "deleted": false}, {"id": "t_1797156758309", "year": 2026, "date": "2026-12-13", "type": "in", "account": "BCA", "desc": "POS (QRIS) - Iyung", "amount": 24000, "updatedAt": "2026-12-13", "deleted": false}, {"id": "t_1797157051946", "year": 2026, "date": "2026-12-13", "type": "in", "account": "Cash", "desc": "POS (Cash) - Kenaz", "amount": 42000, "updatedAt": "2026-12-13", "deleted": false}, {"id": "t_1797162236400", "year": 2026, "date": "2026-12-13", "type": "out", "account": "Cash", "desc": "Ongkir kasih suami", "amount": 20000, "updatedAt": "2026-12-13T11:43:56.392Z", "deleted": false}, {"id": "t_1797161889307", "year": 2026, "date": "2026-12-13", "type": "in", "account": "BCA", "desc": "POS (BCA) - kiki", "amount": 18000, "updatedAt": "2026-12-13T11:45:36.055Z", "deleted": true}, {"id": "t_1797165116306", "year": 2026, "date": "2026-12-13", "type": "in", "account": "BCA", "desc": "POS (BCA) - kiki", "amount": 16000, "updatedAt": "2026-12-13T12:46:29.625Z", "deleted": true}, {"id": "t_1797165686918", "year": 2026, "date": "2026-12-13", "type": "in", "account": "BCA", "desc": "POS (BCA) - kiki", "amount": 42000, "updatedAt": "2026-12-13T12:49:16.035Z", "deleted": true}, {"id": "t_1797206636557", "year": 2026, "date": "2026-12-14", "type": "in", "account": "BCA", "desc": "POS (BCA) - kiki", "amount": 24000, "updatedAt": "2026-12-14T00:14:16.913Z", "deleted": true}, {"id": "t_1797296083137", "year": 2026, "date": "2026-12-15", "type": "out", "account": "BCA", "desc": "Art Paper 240gsm Sun 5 pack", "amount": 100820, "updatedAt": "2026-12-15T00:54:43.133Z", "deleted": false}, {"id": "t_1797301250563", "year": 2026, "date": "2026-12-15", "type": "out", "account": "BCA", "desc": "momoyo", "amount": 31000, "updatedAt": "2026-12-15T02:20:50.559Z", "deleted": false}, {"id": "t_1797383862443", "year": 2026, "date": "2026-12-15", "type": "out", "account": "BCA", "desc": "Bakso", "amount": 70000, "updatedAt": "2026-12-16T01:17:42.439Z", "deleted": false}, {"id": "t_1797394418231", "year": 2026, "date": "2026-12-16", "type": "out", "account": "BCA", "desc": "Pisang keju", "amount": 25000, "updatedAt": "2026-12-16T04:13:38.228Z", "deleted": false}, {"id": "t_1797466065344", "year": 2026, "date": "2026-12-17", "type": "out", "account": "BCA", "desc": "tf mandiri suami", "amount": 102500, "updatedAt": "2026-12-17T00:07:45.339Z", "deleted": false}, {"id": "t_1797466077768", "year": 2026, "date": "2026-12-17", "type": "in", "account": "Cash", "desc": "cash dsri suami", "amount": 100000, "updatedAt": "2026-12-17T00:07:57.768Z", "deleted": false}, {"id": "t_1797478542033", "year": 2026, "date": "2026-12-17", "type": "in", "account": "BCA", "desc": "POS (BCA) - Binarmotion", "amount": 30000, "updatedAt": "2026-12-17T03:35:42.033Z", "deleted": false}, {"id": "t_1797572067118", "year": 2026, "date": "2026-12-18", "type": "out", "account": "BCA", "desc": "Cookies", "amount": 25000, "updatedAt": "2026-12-18T05:34:27.114Z", "deleted": false}, {"id": "t_1797650830458", "year": 2026, "date": "2026-12-19", "type": "out", "account": "Cash", "desc": "Jajan", "amount": 50000, "updatedAt": "2026-12-19T03:27:26.770Z", "deleted": false}, {"id": "t_1797723600849", "year": 2026, "date": "2026-12-20", "type": "out", "account": "Cash", "desc": "jajan", "amount": 39000, "updatedAt": "2026-12-19T23:40:00.843Z", "deleted": false}], "qrisDataUrl": "./qris.jpeg", "logoDataUrl": "./logo.png"}</script>
+<script type="application/json" id="seed">{"updatedAt":"2026-12-19T23:47:40.133Z","openingBalance":{"BCA":383371,"Cash":22000},"catalog":[{"id":"c_1796993204393","name":"Stiker Glossy A4","category":"Cetak","hpp":4649,"price":8000},{"id":"c_1796993879678","name":"Print Hitam Putih","category":"Cetak","hpp":283,"price":500},{"id":"c_1796993923223","name":"Print Warna Dokumen","category":"Cetak","hpp":482,"price":800},{"id":"c_1796993984714","name":"Kartu nama 1 box (100pcs)","category":"Cetak","hpp":16000,"price":24000},{"id":"c_1796996117021","name":"1/2 Folio, 1 ply Nota","category":"Cetak","hpp":8500,"price":13000},{"id":"c_1796996734855","name":"1/2 Folio, 2 ply Nota","category":"Cetak","hpp":12000,"price":16000},{"id":"c_1796996826280","name":"1/2 Folio, 3 ply Nota","category":"Cetak","hpp":15500,"price":18000},{"id":"c_1796996950388","name":"A4, 1 ply Nota","category":"Cetak","hpp":8040,"price":18000},{"id":"c_1796997035239","name":"A4, 2 ply Nota","category":"Cetak","hpp":13000,"price":25000},{"id":"c_1796997057683","name":"A4, 3 ply Nota","category":"Cetak","hpp":16500,"price":28000},{"id":"c_1796997182603","name":"1/4 folio, 1 ply Nota","category":"Cetak","hpp":5500,"price":7200},{"id":"c_1796997207105","name":"1/4 folio, 2 ply Nota","category":"Cetak","hpp":9000,"price":13000},{"id":"c_1796997231601","name":"1/4 folio, 3 ply Nota","category":"Cetak","hpp":12500,"price":18000},{"id":"c_1796997332661","name":"Folio, 1 ply Nota","category":"Cetak","hpp":9500,"price":18000},{"id":"c_1796997348318","name":"Folio, 2 ply Nota","category":"Cetak","hpp":13000,"price":21000},{"id":"c_1796997369315","name":"Folio, 3 ply Nota","category":"Cetak","hpp":16500,"price":26000},{"id":"c_1796997446261","name":"1/3 folio, 1 ply Nota","category":"Cetak","hpp":5500,"price":6000},{"id":"c_1796997474156","name":"1/3 folio, 2 ply Nota","category":"Cetak","hpp":9000,"price":10800},{"id":"c_1796997500264","name":"1/3 folio, 3 ply Nota","category":"Cetak","hpp":12500,"price":18000},{"id":"c_1796997755130","name":"Stiker Vinyl Transparant","category":"Cetak","hpp":5900,"price":12000},{"id":"c_1796997869681","name":"Undangan Cetak (Free Plastik + Label Stiker)","category":"Cetak","hpp":800,"price":1500},{"id":"c_1797040832636","name":"Stiker Label Nama Buku (1 pack : 20 pcs)","category":"Cetak","hpp":7650,"price":18000}],"materials":[{"id":"m3","name":"Briefcard 150 gsm","unit":"lembar","packPrice":30000,"packQty":100},{"id":"m_1796986374348","name":"HVS Paperone 75grm A4","unit":"Lembar","packPrice":40800,"packQty":500},{"id":"m_1796988877179","name":"Artpaper 240gsm SUN A4","unit":"Lembar","packPrice":20000,"packQty":20},{"id":"m_1796988915074","name":"Glossy A4 240gsm SUN","unit":"Lembar","packPrice":21000,"packQty":20},{"id":"m_1796989389700","name":"Stiker Glossy Ultra Thin 90gr SUN","unit":"Lembar","packPrice":33000,"packQty":20},{"id":"m_1796989545524","name":"Foto Glossy 120gr SUN","unit":"Lembar","packPrice":10000,"packQty":20},{"id":"m_1796989823881","name":"Stiker Vinyl Transparan A4 GKTech","unit":"Lembar","packPrice":29000,"packQty":10},{"id":"m_1796990019541","name":"NCR","unit":"Lembar","packPrice":70000,"packQty":500}],"transactions":[{"id":"t_1797025920785","year":2026,"date":"2026-12-12","type":"out","account":"BCA","desc":"Stiker + pisau cutter circle SUN","amount":77000,"updatedAt":"2026-12-12","deleted":false},{"id":"t_1797156758309","year":2026,"date":"2026-12-13","type":"in","account":"BCA","desc":"POS (QRIS) - Iyung","amount":24000,"updatedAt":"2026-12-13","deleted":false},{"id":"t_1797157051946","year":2026,"date":"2026-12-13","type":"in","account":"Cash","desc":"POS (Cash) - Kenaz","amount":42000,"updatedAt":"2026-12-13","deleted":false},{"id":"t_1797162236400","year":2026,"date":"2026-12-13","type":"out","account":"Cash","desc":"Ongkir kasih suami","amount":20000,"updatedAt":"2026-12-13T11:43:56.392Z","deleted":false},{"id":"t_1797161889307","year":2026,"date":"2026-12-13","type":"in","account":"BCA","desc":"POS (BCA) - kiki","amount":18000,"updatedAt":"2026-12-13T11:45:36.055Z","deleted":true},{"id":"t_1797165116306","year":2026,"date":"2026-12-13","type":"in","account":"BCA","desc":"POS (BCA) - kiki","amount":16000,"updatedAt":"2026-12-13T12:46:29.625Z","deleted":true},{"id":"t_1797165686918","year":2026,"date":"2026-12-13","type":"in","account":"BCA","desc":"POS (BCA) - kiki","amount":42000,"updatedAt":"2026-12-13T12:49:16.035Z","deleted":true},{"id":"t_1797206636557","year":2026,"date":"2026-12-14","type":"in","account":"BCA","desc":"POS (BCA) - kiki","amount":24000,"updatedAt":"2026-12-14T00:14:16.913Z","deleted":true},{"id":"t_1797296083137","year":2026,"date":"2026-12-15","type":"out","account":"BCA","desc":"Art Paper 240gsm Sun 5 pack","amount":100820,"updatedAt":"2026-12-15T00:54:43.133Z","deleted":false},{"id":"t_1797301250563","year":2026,"date":"2026-12-15","type":"out","account":"BCA","desc":"momoyo","amount":31000,"updatedAt":"2026-12-15T02:20:50.559Z","deleted":false},{"id":"t_1797383862443","year":2026,"date":"2026-12-15","type":"out","account":"BCA","desc":"Bakso","amount":70000,"updatedAt":"2026-12-16T01:17:42.439Z","deleted":false},{"id":"t_1797394418231","year":2026,"date":"2026-12-16","type":"out","account":"BCA","desc":"Pisang keju","amount":25000,"updatedAt":"2026-12-16T04:13:38.228Z","deleted":false},{"id":"t_1797466065344","year":2026,"date":"2026-12-17","type":"out","account":"BCA","desc":"tf mandiri suami","amount":102500,"updatedAt":"2026-12-17T00:07:45.339Z","deleted":false},{"id":"t_1797466077768","year":2026,"date":"2026-12-17","type":"in","account":"Cash","desc":"cash dsri suami","amount":100000,"updatedAt":"2026-12-17T00:07:57.768Z","deleted":false},{"id":"t_1797478542033","year":2026,"date":"2026-12-17","type":"in","account":"BCA","desc":"POS (BCA) - Binarmotion","amount":30000,"updatedAt":"2026-12-17T03:35:42.033Z","deleted":false},{"id":"t_1797572067118","year":2026,"date":"2026-12-18","type":"out","account":"BCA","desc":"Cookies","amount":25000,"updatedAt":"2026-12-18T05:34:27.114Z","deleted":false},{"id":"t_1797650830458","year":2026,"date":"2026-12-19","type":"out","account":"Cash","desc":"Jajan","amount":50000,"updatedAt":"2026-12-19T03:27:26.770Z","deleted":false},{"id":"t_1797723600849","year":2026,"date":"2026-12-20","type":"out","account":"Cash","desc":"jajan", "amount":39000,"updatedAt":"2026-12-19T23:40:00.843Z","deleted":false}],"qrisDataUrl":"./qris.jpeg","logoDataUrl":"./logo.png"}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -147,7 +275,7 @@ const KEY='kreatik-co-state-v1';
 const $=s=>document.querySelector(s);
 const MON=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const MONF=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-const rp=n=>(n<0?'-':'')+'Rp\u00a0'+Math.abs(Math.round(n||0)).toLocaleString('id-ID');
+const rp=n=>(n<0?'-':'')+'Rp '+Math.abs(Math.round(n||0)).toLocaleString('id-ID');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Date().toLocaleDateString('sv-SE');
 const uid=p=>p+'_'+Date.now()+Math.floor(Math.random()*1000);
@@ -157,13 +285,17 @@ const short=n=>{const a=Math.abs(n);return a>=1e6?(n/1e6).toFixed(a>=1e7?0:1).re
 const DEF_SET={storeName:'kreatik.co',bankInfo:'',footer:'Terima kasih sudah berbelanja di kreatik.co'};
 let S;
 function load(){
-  let raw=null;try{raw=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  let raw=null;
+  try{raw=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   S=normalize(raw||JSON.parse(JSON.stringify(SEED)));
 }
 function normalize(o){
   o.openingBalance=Object.assign({BCA:0,Cash:0},o.openingBalance||{});
-  o.catalog=o.catalog||[];o.materials=o.materials||[];o.transactions=o.transactions||[];
-  o.qrisDataUrl=o.qrisDataUrl||'./qris.jpeg';o.logoDataUrl=o.logoDataUrl||'./logo.png';
+  o.catalog=Array.isArray(o.catalog)?o.catalog:[];
+  o.materials=Array.isArray(o.materials)?o.materials:[];
+  o.transactions=Array.isArray(o.transactions)?o.transactions:[];
+  o.qrisDataUrl=o.qrisDataUrl||'./qris.jpeg';
+  o.logoDataUrl=o.logoDataUrl||'./logo.png';
   o.settings=Object.assign({},DEF_SET,o.settings||{});
   return o;
 }
@@ -171,11 +303,393 @@ let saveOK=true;
 function save(){
   S.updatedAt=new Date().toISOString();
   try{localStorage.setItem(KEY,JSON.stringify(S));saveOK=true}catch(e){saveOK=false}
-  setStatus(saveOK?'Tersimpan':'Gagal menyimpan lokal');
+  setStatus(saveOK?'Tersimpan':'Gagal simpan lokal');
 }
-function setStatus(t){$('#status span').textContent=t}
+function setStatus(t){const el=$('#status span');if(el)el.textContent=t}
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
 function ask(msg,okLabel){return new Promise(res=>{
   const d=document.createElement('div');d.className='modal';
   d.innerHTML=`<div class="card stack" role="dialog" aria-modal="true"><div>${esc(msg)}</div><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-v="0">Batal</button><button class="btn" data-v="1">${esc(okLabel||'Ya, lanjut')}</button></div></div>`;
-  d.addEventListener('click',e=>{const b=e.targe
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){d.remove();res(b.dataset.v==='1')}});
+  document.body.appendChild(d);d.querySelector('[data-v="1"]').focus();
+})}
+
+const live=()=>S.transactions.filter(t=>!t.deleted);
+function bal(acc){
+  const o=S.openingBalance[acc]||0;let i=0,x=0;
+  live().forEach(t=>{if(t.account===acc){t.type==='in'?i+=t.amount:x+=t.amount}});
+  return{o,i,x,e:o+i-x};
+}
+const unit=m=>m.packQty?m.packPrice/m.packQty:0;
+
+function downloadBlob(filename, blob){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},300);
+  toast('Mengunduh '+filename);
+}
+const safeName=s=>String(s).replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ')||'file';
+const stamp=()=>today().replace(/-/g,'');
+
+const TABS=[
+  ['dashboard','Dashboard'],
+  ['nota','Nota & POS'],
+  ['keuangan','Keuangan'],
+  ['katalog','Katalog'],
+  ['bahan','Master Bahan'],
+  ['pengaturan','Pengaturan']
+];
+let route='dashboard';
+function renderTabs(){
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<a href="#${k}" ${k===route?'aria-current="page"':''}>${l}</a>`).join('');
+}
+function render(){
+  const h=location.hash.slice(1);
+  route=TABS.some(t=>t[0]===h)?h:'dashboard';
+  renderTabs();
+  const lw=$('#logoWrap');
+  if(lw){
+    const src=S.logoDataUrl||'./logo.png';
+    lw.innerHTML=`<img id="logo" alt="Logo kreatik.co" src="${esc(src)}" onerror="this.style.display='none';this.parentElement.textContent='K'">`;
+  }
+  $('#view').innerHTML=({dashboard:vDash,nota:vNota,keuangan:vKeu,katalog:vKat,bahan:vBahan,pengaturan:vSet})[route]();
+  if(route==='bahan')matPrev();
+  window.scrollTo({top:0});
+}
+window.addEventListener('hashchange',render);
+
+/* DASHBOARD */
+const F={m:'all',acc:'all',type:'all'};
+function filtered(ignoreMonth){
+  return live().filter(t=>(F.acc==='all'||t.account===F.acc)&&(F.type==='all'||t.type===F.type)&&(ignoreMonth||F.m==='all'||t.date.slice(5,7)===F.m)).sort((a,b)=>a.date<b.date?1:-1);
+}
+function vDash(){
+  const B=bal('BCA'),C=bal('Cash'),tot=B.e+C.e;
+  const rows=filtered(false);
+  const inn=rows.filter(t=>t.type==='in').reduce((s,t)=>s+t.amount,0);
+  const out=rows.filter(t=>t.type==='out').reduce((s,t)=>s+t.amount,0);
+  const pb=Math.max(B.e,0),pc=Math.max(C.e,0),pt=(pb+pc)||1,bp=Math.round(pb/pt*100),cp=100-bp;
+  const all=filtered(true);
+  const mm={};all.forEach(t=>{const k=t.date.slice(0,7);(mm[k]=mm[k]||{i:0,o:0})[t.type==='in'?'i':'o']+=t.amount});
+  const keys=Object.keys(mm).sort();
+  const opts=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('');
+  return `<div class="stack">
+  <div class="kpi">
+    <div class="big"><small>Total Kas</small><b class="num">${rp(tot)}</b><div style="margin-top:10px;font-size:13px;opacity:.85;position:relative;z-index:1">Saldo BCA + Cash</div></div>
+    <div class="k"><small>Saldo BCA</small><b class="num">${rp(B.e)}</b></div>
+    <div class="k"><small>Saldo Cash</small><b class="num">${rp(C.e)}</b></div>
+  </div>
+  <div class="card">
+    <div class="sec-h"><h2>Ringkasan Transaksi</h2>
+      <div class="row"><button class="btn ghost sm" data-act="xlsx">Ekspor Excel</button><button class="btn ghost sm" data-act="csv">CSV</button></div>
+    </div>
+    <div class="row" style="margin-bottom:16px">
+      <label class="f">Bulan<select data-chg="dfilter" data-k="m">${opts([['all','Semua bulan'],...MONF.map((m,i)=>[String(i+1).padStart(2,'0'),m])],F.m)}</select></label>
+      <label class="f">Akun<select data-chg="dfilter" data-k="acc">${opts([['all','Semua akun'],['BCA','BCA'],['Cash','Cash']],F.acc)}</select></label>
+      <label class="f">Jenis<select data-chg="dfilter" data-k="type">${opts([['all','Semua'],['in','Pemasukan'],['out','Pengeluaran']],F.type)}</select></label>
+    </div>
+    <div class="grid g3">
+      <div class="k mini"><small>Pemasukan</small><b class="num pos">${rp(inn)}</b></div>
+      <div class="k mini"><small>Pengeluaran</small><b class="num neg">${rp(out)}</b></div>
+      <div class="k mini"><small>Arus Kas Bersih</small><b class="num ${inn-out>=0?'pos':'neg'}">${rp(inn-out)}</b></div>
+    </div>
+    <p class="sub" style="margin:12px 0 0">${rows.length} transaksi sesuai filter · Pembaruan terakhir ${esc(new Date(S.updatedAt||Date.now()).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}))}.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <div class="sec-h"><h2>Arus Kas Bulanan</h2><div class="lg"><span><i style="background:var(--good)"></i>Masuk</span><span><i style="background:var(--bad)"></i>Keluar</span></div></div>
+      ${chart(mm)}
+    </div>
+    <div class="card">
+      <div class="sec-h"><h2>Komposisi Kas</h2></div>
+      <div class="comp" role="img" aria-label="BCA ${bp} persen, Cash ${cp} persen"><i style="width:${bp}%;background:var(--btn)"></i><i style="width:${cp}%;background:var(--accent)"></i></div>
+      <div class="row" style="justify-content:space-between;margin:10px 0 18px;font-size:13.5px"><span><b>BCA</b> ${bp}%</span><span><b>Cash</b> ${cp}%</span></div>
+      <div class="tw"><table><thead><tr><th>Akun</th><th class="r">Awal</th><th class="r">Masuk</th><th class="r">Keluar</th><th class="r">Akhir</th></tr></thead><tbody>
+      ${[['BCA',B],['Cash',C]].map(([n,b])=>`<tr><td><b>${n}</b></td><td class="r num">${rp(b.o)}</td><td class="r num pos">${rp(b.i)}</td><td class="r num neg">${rp(b.x)}</td><td class="r num"><b>${rp(b.e)}</b></td></tr>`).join('')}
+      </tbody></table></div>
+    </div>
+  </div>
+  <div class="card"><div class="sec-h"><h2>Rekap per Bulan</h2></div>
+    ${keys.length?`<div class="tw"><table><thead><tr><th>Bulan</th><th class="r">Masuk</th><th class="r">Keluar</th><th class="r">Selisih</th></tr></thead><tbody>
+    ${keys.map(k=>{const v=mm[k],d=v.i-v.o;return `<tr><td>${MONF[+k.slice(5)-1]} ${k.slice(0,4)}</td><td class="r num pos">${rp(v.i)}</td><td class="r num neg">${rp(v.o)}</td><td class="r num ${d>=0?'pos':'neg'}"><b>${rp(d)}</b></td></tr>`}).join('')}
+    </tbody></table></div>`:'<div class="empty">Belum ada transaksi untuk filter ini.</div>'}
+  </div></div>`;
+}
+function chart(mm){
+  const ys=Object.keys(mm).map(k=>k.slice(0,4)).sort();
+  const Y=ys.length?ys[ys.length-1]:String(new Date().getFullYear());
+  const d=MON.map((_,i)=>mm[Y+'-'+String(i+1).padStart(2,'0')]||{i:0,o:0});
+  let mx=Math.max(1,...d.map(x=>Math.max(x.i,x.o)));
+  const p=Math.pow(10,Math.floor(Math.log10(mx)));mx=Math.ceil(mx/p*2)/2*p;
+  const W=640,H=240,L=46,R=8,T=12,Bt=28,pw=W-L-R,ph=H-T-Bt,gw=pw/12;
+  const y=v=>T+ph-v/mx*ph;
+  let s=`<svg class="ch" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Arus kas bulanan ${Y}">`;
+  for(let i=0;i<=4;i++){const v=mx*i/4;s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${short(v)}</text>`}
+  d.forEach((m,i)=>{
+    const x=L+i*gw,bw=Math.min(14,gw/2-3);
+    if(m.i)s+=`<rect x="${x+gw/2-bw-1}" y="${y(m.i)}" width="${bw}" height="${ph-(y(m.i)-T)}" rx="3" fill="var(--good)"><title>${MON[i]} masuk ${rp(m.i)}</title></rect>`;
+    if(m.o)s+=`<rect x="${x+gw/2+1}" y="${y(m.o)}" width="${bw}" height="${ph-(y(m.o)-T)}" rx="3" fill="var(--bad)"><title>${MON[i]} keluar ${rp(m.o)}</title></rect>`;
+    s+=`<text x="${x+gw/2}" y="${H-9}" text-anchor="middle">${MON[i]}</text>`;
+  });
+  return s+`</svg><p class="sub" style="margin:6px 0 0">Tahun ${Y}</p>`;
+}
+function exportRows(){return filtered(false).map(t=>({Tanggal:t.date,Akun:t.account,Jenis:t.type==='in'?'Pemasukan':'Pengeluaran',Keterangan:t.desc,Jumlah:t.amount}))}
+
+/* NOTA & POS */
+const N={items:[],cust:'',pay:'QRIS',savedId:null};
+const subtotal=()=>N.items.reduce((s,i)=>s+i.price*i.qty,0);
+function vNota(){
+  const tot=subtotal(),laba=N.items.reduce((s,i)=>s+(i.price-i.hpp)*i.qty,0);
+  const d=new Date(),no='KRT-'+stamp()+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');
+  const cats=[...new Set(S.catalog.map(c=>c.category||'Lainnya'))];
+  return `<div class="layout">
+   <div class="stack">
+    <div class="card"><div class="sec-h"><h2>Tambah Item Nota</h2></div>
+      <div class="row">
+        <label class="f" style="flex:3 1 200px">Dari katalog<select id="n-pick"><option value="">Pilih produk…</option>${cats.map(c=>`<optgroup label="${esc(c)}">${S.catalog.filter(x=>(x.category||'Lainnya')===c).map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${rp(x.price)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+        <label class="f sm">Jumlah<input id="n-qty" type="number" min="1" value="1" inputmode="numeric"></label>
+        <button class="btn" data-act="addCat">Tambah</button>
+      </div>
+      <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;font-size:14px;color:var(--muted)">+ Input item manual</summary>
+      <div class="row" style="margin-top:10px">
+        <label class="f" style="flex:2 1 160px">Nama<input id="m-name" placeholder="Mis. Jasa desain"></label>
+        <label class="f sm">Harga<input id="m-price" type="number" min="0" inputmode="numeric"></label>
+        <label class="f sm">HPP<input id="m-hpp" type="number" min="0" inputmode="numeric" placeholder="0"></label>
+        <label class="f sm">Jumlah<input id="m-qty" type="number" min="1" value="1"></label>
+        <button class="btn ghost" data-act="addManual">Masuk</button>
+      </div></details>
+    </div>
+    <div class="card">
+      <div class="sec-h"><h2>Isi Nota</h2><button class="btn ghost sm" data-act="clearNota" ${N.items.length?'':'disabled'}>Kosongkan</button></div>
+      ${N.items.length?`<div class="tw"><table><thead><tr><th>Item</th><th class="r">Jml</th><th class="r">Harga</th><th class="r">Subtotal</th><th></th></tr></thead><tbody>
+      ${N.items.map((it,i)=>`<tr><td>${esc(it.name)}</td><td class="r" style="width:84px"><input type="number" min="1" value="${it.qty}" data-chg="qty" data-i="${i}" aria-label="Jumlah ${esc(it.name)}" style="min-height:36px;padding:4px 8px;text-align:right"></td><td class="r num">${rp(it.price)}</td><td class="r num"><b>${rp(it.price*it.qty)}</b></td><td class="r"><button class="btn danger sm" data-act="rmItem" data-i="${i}">Hapus</button></td></tr>`).join('')}
+      </tbody></table></div>`:'<div class="empty">Belum ada item. Pilih produk dari katalog di atas.</div>'}
+      <div class="row" style="margin-top:14px"><label class="f">Nama Pelanggan<input id="n-cust" value="${esc(N.cust)}" placeholder="Umum" data-inp="cust"></label></div>
+      <div style="margin-top:14px"><div class="sub" style="font-weight:700;text-transform:uppercase;font-size:11.5px;letter-spacing:.05em;margin-bottom:7px">Metode Pembayaran</div>
+        <div class="pay">${['BCA','QRIS','Cash'].map(p=>`<button data-act="pay" data-v="${p}" aria-pressed="${N.pay===p}">${p}</button>`).join('')}</div>
+      </div>
+      <div class="row" style="margin-top:18px;justify-content:space-between;align-items:center">
+        <div><div class="sub">Estimasi laba</div><b class="num ${laba>=0?'pos':'neg'}" style="font-size:19px">${rp(laba)}</b></div>
+        <div class="row">
+          <button class="btn yel" data-act="saveNota" ${N.items.length&&!N.savedId?'':'disabled'}>${N.savedId?'Tersimpan di Keuangan':'Simpan ke Keuangan'}</button>
+          <button class="btn" data-act="jpgNota" ${N.items.length?'':'disabled'}>Unduh JPG</button>
+        </div>
+      </div>
+    </div>
+   </div>
+   <div><div class="paper" id="receipt">
+      <div class="hd2">
+        <img src="${esc(S.logoDataUrl||'./logo.png')}" alt="" onerror="this.style.display='none'">
+        <b>${esc(S.settings.storeName)}</b>
+        <span style="font-size:12px;color:#686084">Nota pembelian</span>
+      </div>
+      <div class="meta"><span>${esc(no)}</span><span>${esc(d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}))}</span></div>
+      <div class="meta" style="margin-top:3px"><span>Pelanggan: <b style="color:#180b3d">${esc(N.cust||'Umum')}</b></span><span>Bayar: <b style="color:#180b3d">${esc(N.pay)}</b></span></div>
+      ${N.items.length?`<table><thead><tr><th style="text-align:left">Item</th><th style="text-align:right">Jml</th><th style="text-align:right">Subtotal</th></tr></thead><tbody>
+      ${N.items.map(it=>`<tr><td>${esc(it.name)}<div style="font-size:11.5px;color:#686084">${rp(it.price)}</div></td><td style="text-align:right">${it.qty}</td><td style="text-align:right">${rp(it.price*it.qty)}</td></tr>`).join('')}</tbody></table>`
+      :'<div class="empty" style="padding:22px 0">Pratinjau nota muncul di sini.</div>'}
+      <div class="tot"><span>Total tagihan</span><b>${rp(tot)}</b></div>
+      <div class="pm">${N.pay==='QRIS'?(S.qrisDataUrl?`Scan QRIS untuk membayar<img src="${esc(S.qrisDataUrl)}" alt="QRIS">`:'<span style="color:#a86a00">Unggah gambar QRIS di Pengaturan agar tampil di sini.</span>'):N.pay==='BCA'?(S.settings.bankInfo?`Transfer ke<br><b style="white-space:pre-line">${esc(S.settings.bankInfo)}</b>`:'<span style="color:#a86a00">Isi info rekening BCA di Pengaturan.</span>'):'Pembayaran tunai diterima'}</div>
+      <div class="ty">${esc(S.settings.footer)}</div>
+   </div></div>
+  </div>`;
+}
+
+/* KEUANGAN */
+let K={id:null,trash:false};
+function vKeu(){
+  const e=K.id?S.transactions.find(t=>t.id===K.id):null;
+  const v=e||{date:today(),type:'out',account:'BCA',desc:'',amount:''};
+  const rows=S.transactions.filter(t=>K.trash?true:!t.deleted).sort((a,b)=>a.date===b.date?(a.id<b.id?1:-1):(a.date<b.date?1:-1));
+  const sel=(o,c)=>o.map(([a,b])=>`<option value="${a}" ${a===c?'selected':''}>${b}</option>`).join('');
+  return `<div class="stack"><div class="card"><div class="sec-h"><h2>${e?'Ubah Transaksi':'Catat Transaksi'}</h2></div>
+  <form data-sub="tx" class="row">
+    <label class="f sm" style="flex-basis:150px">Tanggal<input id="k-date" type="date" required value="${esc(v.date)}"></label>
+    <label class="f sm">Jenis<select id="k-type">${sel([['in','Pemasukan'],['out','Pengeluaran']],v.type)}</select></label>
+    <label class="f sm">Akun<select id="k-acc">${sel([['BCA','BCA'],['Cash','Cash']],v.account)}</select></label>
+    <label class="f" style="flex:3 1 200px">Keterangan<input id="k-desc" required value="${esc(v.desc)}" placeholder="Mis. Beli kertas"></label>
+    <label class="f" style="flex:1 1 130px">Jumlah (Rp)<input id="k-amt" type="number" min="1" required inputmode="numeric" value="${esc(v.amount)}"></label>
+    <button class="btn" type="submit">${e?'Simpan':'Catat'}</button>${e?'<button class="btn ghost" type="button" data-act="cancelTx">Batal</button>':''}
+  </form></div>
+  <div class="card"><div class="sec-h"><h2>Riwayat Transaksi</h2><label class="sub" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" style="width:auto;min-height:0" data-chg="trash" ${K.trash?'checked':''}>Tampilkan yang dihapus</label></div>
+  ${rows.length?`<div class="tw"><table><thead><tr><th>Tanggal</th><th>Akun</th><th>Jenis</th><th>Keterangan</th><th class="r">Jumlah</th><th></th></tr></thead><tbody>
+  ${rows.map(t=>`<tr class="${t.deleted?'del':''}"><td class="num" style="white-space:nowrap">${esc(t.date)}</td><td>${esc(t.account)}</td><td><span class="pill ${t.type}">${t.type==='in'?'Masuk':'Keluar'}</span></td><td>${esc(t.desc)}</td><td class="r num ${t.type==='in'?'pos':'neg'}">${t.type==='in'?'+':'-'}${rp(t.amount)}</td>
+  <td><div class="act">${t.deleted?`<button class="btn ghost sm" data-act="restoreTx" data-id="${esc(t.id)}">Pulihkan</button>`:`<button class="btn ghost sm" data-act="editTx" data-id="${esc(t.id)}">Ubah</button><button class="btn danger sm" data-act="delTx" data-id="${esc(t.id)}">Hapus</button>`}</div></td></tr>`).join('')}
+  </tbody></table></div>`:'<div class="empty">Belum ada transaksi.</div>'}</div></div>`;
+}
+
+/* KATALOG */
+let C={id:null,q:''};
+function vKat(){
+  const e=C.id?S.catalog.find(c=>c.id===C.id):null;
+  const v=e||{name:'',category:'Cetak',hpp:'',price:''};
+  const list=S.catalog.filter(c=>(c.name+' '+c.category).toLowerCase().includes(C.q.toLowerCase()));
+  const cats=[...new Set(S.catalog.map(c=>c.category))];
+  return `<div class="stack"><div class="card"><div class="sec-h"><h2>${e?'Ubah Produk':'Tambah Produk'}</h2></div>
+  <form data-sub="cat" class="row">
+    <label class="f" style="flex:3 1 220px">Produk<input id="c-name" required value="${esc(v.name)}"></label>
+    <label class="f" style="flex:1 1 130px">Kategori<input id="c-cat" list="cats" value="${esc(v.category)}"><datalist id="cats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+    <label class="f sm">HPP<input id="c-hpp" type="number" min="0" required inputmode="numeric" value="${esc(v.hpp)}"></label>
+    <label class="f sm">Harga jual<input id="c-price" type="number" min="0" required inputmode="numeric" value="${esc(v.price)}"></label>
+    <button class="btn" type="submit">${e?'Simpan':'Tambah'}</button>${e?'<button class="btn ghost" type="button" data-act="cancelCat">Batal</button>':''}</form></div>
+  <div class="card"><div class="sec-h"><h2>Katalog Produk <span class="sub">(${S.catalog.length})</span></h2><input data-inp="catq" placeholder="Cari produk…" value="${esc(C.q)}" style="max-width:240px" aria-label="Cari produk"></div>
+  <div class="tw"><table><thead><tr><th>Produk</th><th>Kategori</th><th class="r">HPP</th><th class="r">Harga</th><th class="r">Margin</th><th></th></tr></thead><tbody>
+  ${list.map(c=>{const m=c.price?Math.round((c.price-c.hpp)/c.price*100):0;return `<tr><td><b>${esc(c.name)}</b></td><td><span class="pill">${esc(c.category)}</span></td><td class="r num">${rp(c.hpp)}</td><td class="r num"><b>${rp(c.price)}</b></td><td class="r num ${m>=30?'pos':m>=15?'':'neg'}">${m}%</td><td><div class="act"><button class="btn ghost sm" data-act="editCat" data-id="${esc(c.id)}">Ubah</button><button class="btn danger sm" data-act="delCat" data-id="${esc(c.id)}">Hapus</button></div></td></tr>`}).join('')||'<tr><td colspan="6" class="empty">Tidak ada produk.</td></tr>'}
+  </tbody></table></div></div></div>`;
+}
+
+/* BAHAN */
+let M={id:null};
+function vBahan(){
+  const e=M.id?S.materials.find(m=>m.id===M.id):null;
+  const v=e||{name:'',unit:'Lembar',packPrice:'',packQty:''};
+  return `<div class="stack"><div class="card"><div class="sec-h"><h2>${e?'Ubah Bahan':'Tambah Bahan Baku'}</h2></div>
+  <form data-sub="mat" class="row">
+    <label class="f" style="flex:3 1 220px">Nama bahan<input id="b-name" required value="${esc(v.name)}"></label>
+    <label class="f sm">Satuan<input id="b-unit" value="${esc(v.unit)}"></label>
+    <label class="f sm">Harga pack<input id="b-price" type="number" min="0" required inputmode="numeric" value="${esc(v.packPrice)}" data-inp="matprev"></label>
+    <label class="f sm">Isi pack<input id="b-qty" type="number" min="1" required inputmode="numeric" value="${esc(v.packQty)}" data-inp="matprev"></label>
+    <button class="btn" type="submit">${e?'Simpan':'Tambah'}</button>${e?'<button class="btn ghost" type="button" data-act="cancelMat">Batal</button>':''}</form>
+    <p class="sub" id="b-prev" style="margin:10px 0 0"></p></div>
+  <div class="card"><div class="sec-h"><h2>Master Bahan Baku <span class="sub">(${S.materials.length})</span></h2></div><div class="tw"><table><thead><tr><th>Bahan</th><th>Satuan</th><th class="r">Harga pack</th><th class="r">Isi</th><th class="r">Per satuan</th><th></th></tr></thead><tbody>
+  ${S.materials.map(m=>`<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.unit)}</td><td class="r num">${rp(m.packPrice)}</td><td class="r num">${m.packQty}</td><td class="r num"><b>${rp(unit(m))}</b></td><td><div class="act"><button class="btn ghost sm" data-act="editMat" data-id="${esc(m.id)}">Ubah</button><button class="btn danger sm" data-act="delMat" data-id="${esc(m.id)}">Hapus</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Belum ada bahan.</td></tr>'}
+  </tbody></table></div></div></div>`;
+}
+function matPrev(){
+  const p=num($('#b-price')?.value),q=num($('#b-qty')?.value),el=$('#b-prev');
+  if(el)el.textContent=q>0&&p>0?`Harga per satuan: ${rp(p/q)}`:'Isi harga dan jumlah per pack untuk melihat harga per satuan.';
+}
+
+/* PENGATURAN */
+function vSet(){
+  return `<div class="stack"><div class="grid g2" style="align-items:start">
+  <div class="card stack"><div class="sec-h" style="margin:0"><h2>Logo</h2></div>
+    <div class="row" style="align-items:center"><img src="${esc(S.logoDataUrl||'./logo.png')}" alt="Logo" style="width:84px;height:84px;border-radius:16px;border:1px solid var(--line);object-fit:cover;background:#fff" onerror="this.style.opacity='.25'">
+    <div class="stack" style="gap:8px"><label class="btn ghost sm" style="cursor:pointer">Ganti logo<input type="file" accept="image/*" data-chg="logoFile" hidden></label><button class="btn ghost sm" data-act="logoReset">Kembalikan logo awal</button></div></div>
+    <p class="sub" style="margin:0">Logo dikecilkan otomatis agar ringan.</p></div>
+  <div class="card stack"><div class="sec-h" style="margin:0"><h2>QRIS</h2></div>
+    ${S.qrisDataUrl?`<img src="${esc(S.qrisDataUrl)}" alt="QRIS" style="width:160px;max-width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" onerror="this.style.display='none'">`:'<div class="empty" style="border:1.5px dashed var(--line);border-radius:12px">Belum ada gambar QRIS</div>'}
+    <div class="row"><label class="btn ghost sm" style="cursor:pointer">${S.qrisDataUrl?'Ganti':'Unggah'} QRIS<input type="file" accept="image/*" data-chg="qrisFile" hidden></label>${S.qrisDataUrl?'<button class="btn danger sm" data-act="qrisDel">Hapus</button>':''}</div>
+    <p class="sub" style="margin:0">QRIS muncul di nota saat pembayaran QRIS dipilih.</p></div></div>
+  <div class="card"><div class="sec-h"><h2>Identitas Nota</h2></div><form data-sub="set" class="row">
+    <label class="f">Nama usaha<input id="s-name" value="${esc(S.settings.storeName)}"></label>
+    <label class="f" style="flex:2 1 220px">Info rekening BCA<textarea id="s-bank" placeholder="BCA 1234567890&#10;a.n. Nama Pemilik">${esc(S.settings.bankInfo)}</textarea></label>
+    <label class="f" style="flex:2 1 220px">Kalimat penutup<input id="s-foot" value="${esc(S.settings.footer)}"></label>
+    <button class="btn" type="submit">Simpan</button></form></div>
+  <div class="card"><div class="sec-h"><h2>Saldo Awal</h2></div><form data-sub="open" class="row">
+    <label class="f">BCA<input id="o-bca" type="number" inputmode="numeric" value="${S.openingBalance.BCA}"></label>
+    <label class="f">Cash<input id="o-cash" type="number" inputmode="numeric" value="${S.openingBalance.Cash}"></label>
+    <button class="btn" type="submit">Simpan Saldo Awal</button></form></div>
+  <div class="card stack"><div class="sec-h" style="margin:0"><h2>Cadangan Data</h2></div>
+    <p class="sub" style="margin:0">Data tersimpan di browser perangkat ini. Unduh cadangan secara berkala, lalu impor di perangkat lain untuk memindahkan data.</p>
+    <div class="row"><button class="btn" data-act="backup">Unduh JSON</button><button class="btn ghost" data-act="copyJson">Salin JSON</button>
+    <label class="btn ghost" style="cursor:pointer">Impor JSON<input type="file" accept=".json,application/json" data-chg="importFile" hidden></label>
+    <button class="btn danger" data-act="reset">Kembali ke data awal</button></div></div></div>`;
+}
+function fileToDataUrl(file,max,q,type){return new Promise((res,rej)=>{
+  const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{
+    const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL(type,q))};im.src=r.result};r.readAsDataURL(file)})}
+
+/* EVENTS */
+const A={
+  xlsx(){
+    const ws=XLSX.utils.json_to_sheet(exportRows()),wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,'Transaksi');
+    const out=XLSX.write(wb,{type:'array',bookType:'xlsx'});
+    downloadBlob('Keuangan kreatik.co '+stamp()+'.xlsx', new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  },
+  csv(){
+    const r=exportRows(),h=['Tanggal','Akun','Jenis','Keterangan','Jumlah'],q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+    const csv=[h.join(',')].concat(r.map(o=>h.map(k=>q(o[k])).join(','))).join('\n');
+    downloadBlob('Keuangan kreatik.co '+stamp()+'.csv', new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+  },
+  addCat(){
+    const c=S.catalog.find(x=>x.id===$('#n-pick').value);if(!c){toast('Pilih produk dulu');return}
+    const q=Math.max(1,Math.round(num($('#n-qty').value)||1)),ex=N.items.find(i=>i.cid===c.id);
+    ex?ex.qty+=q:N.items.push({cid:c.id,name:c.name,price:c.price,hpp:c.hpp,qty:q});N.savedId=null;render();
+  },
+  addManual(){
+    const n=$('#m-name').value.trim(),p=num($('#m-price').value);if(!n||p<=0){toast('Isi nama dan harga');return}
+    N.items.push({name:n,price:p,hpp:num($('#m-hpp').value),qty:Math.max(1,Math.round(num($('#m-qty').value)||1))});N.savedId=null;render();
+  },
+  rmItem(b){N.items.splice(+b.dataset.i,1);N.savedId=null;render()},
+  pay(b){N.pay=b.dataset.v;N.savedId=null;render()},
+  async clearNota(){if(await ask('Kosongkan semua item di nota?','Kosongkan')){N.items=[];N.cust='';N.savedId=null;render()}},
+  saveNota(){
+    if(!N.items.length)return;
+    const t={id:uid('t'),year:new Date().getFullYear(),date:today(),type:'in',account:N.pay==='Cash'?'Cash':'BCA',desc:`POS (${N.pay}) - ${N.cust.trim()||'Umum'}`,amount:subtotal(),updatedAt:new Date().toISOString(),deleted:false};
+    S.transactions.push(t);N.savedId=t.id;save();toast('Masuk ke keuangan: '+rp(t.amount));render();
+  },
+  async jpgNota(){
+    const el=$('#receipt');if(!window.html2canvas){toast('Pustaka gambar belum termuat');return}
+    try{const cv=await html2canvas(el,{scale:2,backgroundColor:'#ffffff'});cv.toBlob(b=>{if(b)downloadBlob(safeName('Nota '+(N.cust||'Umum')+' '+stamp())+'.jpg',b)},'image/jpeg',.92)}catch(e){toast('Gagal membuat gambar')}
+  },
+  cancelTx(){K.id=null;render()},
+  editTx(b){K.id=b.dataset.id;render();window.scrollTo({top:0,behavior:'smooth'})},
+  async delTx(b){if(await ask('Hapus transaksi ini? Bisa dipulihkan lewat "Tampilkan yang dihapus".','Hapus')){const t=S.transactions.find(x=>x.id===b.dataset.id);t.deleted=true;t.updatedAt=new Date().toISOString();save();render()}},
+  restoreTx(b){const t=S.transactions.find(x=>x.id===b.dataset.id);t.deleted=false;t.updatedAt=new Date().toISOString();save();render()},
+  cancelCat(){C.id=null;render()},editCat(b){C.id=b.dataset.id;render()},
+  async delCat(b){if(await ask('Hapus produk dari katalog?','Hapus')){S.catalog=S.catalog.filter(x=>x.id!==b.dataset.id);save();render()}},
+  cancelMat(){M.id=null;render()},editMat(b){M.id=b.dataset.id;render()},
+  async delMat(b){if(await ask('Hapus bahan ini?','Hapus')){S.materials=S.materials.filter(x=>x.id!==b.dataset.id);save();render()}},
+  logoReset(){S.logoDataUrl='./logo.png';save();render()},
+  qrisDel(){S.qrisDataUrl='';save();render()},
+  backup(){downloadBlob('kreatik-co-state '+stamp()+'.json', new Blob([JSON.stringify(S,null,2)],{type:'application/json'}))},
+  async copyJson(){try{await navigator.clipboard.writeText(JSON.stringify(S));toast('JSON disalin')}catch(e){toast('Salin gagal, gunakan Unduh JSON')}},
+  async reset(){if(await ask('Semua perubahan di perangkat ini diganti dengan data awal. Lanjutkan?','Ya, reset')){S=normalize(JSON.parse(JSON.stringify(SEED)));save();render()}}
+};
+const CH={
+  dfilter(el){F[el.dataset.k]=el.value;render()},
+  qty(el){const q=Math.max(1,Math.round(num(el.value)||1));N.items[+el.dataset.i].qty=q;N.savedId=null;render()},
+  trash(el){K.trash=el.checked;render()},
+  async logoFile(el){const f=el.files[0];if(!f)return;try{S.logoDataUrl=await fileToDataUrl(f,320,.9,'image/jpeg');save();render();toast('Logo diganti')}catch(e){toast('Gambar tidak bisa dibaca')}},
+  async qrisFile(el){const f=el.files[0];if(!f)return;try{S.qrisDataUrl=await fileToDataUrl(f,720,.92,'image/jpeg');save();render();toast('QRIS tersimpan')}catch(e){toast('Gambar tidak bisa dibaca')}},
+  async importFile(el){
+    const f=el.files[0];if(!f)return;
+    try{
+      const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.transactions))throw 0;
+      if(await ask(`Impor ${o.transactions.length} transaksi dan ${(o.catalog||[]).length} produk? Data di perangkat ini akan diganti.`,'Impor')){S=normalize(o);save();render();toast('Data diimpor')}
+    }catch(e){toast('File bukan cadangan kreatik.co yang valid')}
+  }
+};
+const INP={
+  cust(el){N.cust=el.value;N.savedId=null},
+  catq(el){C.q=el.value;const pos=el.selectionStart;render();const n=document.querySelector('[data-inp="catq"]');if(n){n.focus();n.setSelectionRange(pos,pos)}},
+  matprev(){matPrev()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act])A[b.dataset.act](b,e)});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CH[el.dataset.chg])CH[el.dataset.chg](el)});
+document.addEventListener('input',e=>{const el=e.target.closest('[data-inp]');if(el&&INP[el.dataset.inp])INP[el.dataset.inp](el)});
+document.addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.inp==='cust'&&route==='nota'){render()}});
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-sub]');if(!f)return;e.preventDefault();SUB[f.dataset.sub]()});
+const SUB={
+  tx(){
+    const now=new Date().toISOString(),o={date:$('#k-date').value,type:$('#k-type').value,account:$('#k-acc').value,desc:$('#k-desc').value.trim(),amount:Math.round(num($('#k-amt').value))};
+    if(!o.date||!o.desc||o.amount<=0){toast('Lengkapi tanggal, keterangan, dan jumlah');return}
+    if(K.id){Object.assign(S.transactions.find(t=>t.id===K.id),o,{updatedAt:now});K.id=null;toast('Transaksi diubah')}
+    else{S.transactions.push(Object.assign({id:uid('t'),year:+o.date.slice(0,4),deleted:false,updatedAt:now},o));toast('Transaksi dicatat')}
+    save();render();
+  },
+  cat(){
+    const o={name:$('#c-name').value.trim(),category:$('#c-cat').value.trim()||'Cetak',hpp:num($('#c-hpp').value),price:num($('#c-price').value)};
+    if(C.id)Object.assign(S.catalog.find(c=>c.id===C.id),o);else S.catalog.push(Object.assign({id:uid('c')},o));
+    C.id=null;save();render();toast('Katalog disimpan');
+  },
+  mat(){
+    const o={name:$('#b-name').value.trim(),unit:$('#b-unit').value.trim()||'Lembar',packPrice:num($('#b-price').value),packQty:num($('#b-qty').value)};
+    if(M.id)Object.assign(S.materials.find(m=>m.id===M.id),o);else S.materials.push(Object.assign({id:uid('m')},o));
+    M.id=null;save();render();toast('Bahan disimpan');
+  },
+  set(){S.settings={storeName:$('#s-name').value.trim()||'kreatik.co',bankInfo:$('#s-bank').value.trim(),footer:$('#s-foot').value.trim()};save();toast('Identitas nota disimpan')},
+  open(){S.openingBalance={BCA:Math.round(num($('#o-bca').value)),Cash:Math.round(num($('#o-cash').value))};save();toast('Saldo awal disimpan')}
+};
+
+load();setStatus('Siap');render();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+})();
+</script>
+</body>
+</html>
