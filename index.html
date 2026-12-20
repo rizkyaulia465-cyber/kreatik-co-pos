@@ -258,6 +258,20 @@ function mergeList(localArr, cloudArr){
   return [...map.values()];
 }
 
+function tarikJsonp(url){
+  return new Promise((resolve,reject)=>{
+    const cbName='__kreatikCb_'+Date.now()+'_'+Math.floor(Math.random()*1000);
+    const sep=url.includes('?')?'&':'?';
+    const script=document.createElement('script');
+    const timer=setTimeout(()=>{cleanup();reject(new Error('Timeout JSONP'))},12000);
+    function cleanup(){clearTimeout(timer);delete window[cbName];script.remove()}
+    window[cbName]=(data)=>{cleanup();resolve(data)};
+    script.src=`${url}${sep}toko=${encodeURIComponent(TOKO)}&action=get&callback=${cbName}&t=${Date.now()}`;
+    script.onerror=()=>{cleanup();reject(new Error('Gagal memuat script JSONP'))};
+    document.body.appendChild(script);
+  });
+}
+
 async function tarikCloud(silent){
   const url=getCloudUrl().trim();
   if(!url){if(!silent)toast('Isi URL Google Apps Script di Pengaturan dulu');setStatus('Lokal','warn');return false}
@@ -265,23 +279,35 @@ async function tarikCloud(silent){
   const sep=url.includes('?')?'&':'?';
   const target=`${url}${sep}toko=${encodeURIComponent(TOKO)}&action=get&t=${Date.now()}`;
   try{
-    const res=await fetch(target,{method:'GET',cache:'no-store',redirect:'follow'});
-    if(!res.ok)throw new Error('HTTP '+res.status);
-    const payload=parseCloudPayload(await res.text());
+    let rawText='';
+    let obj=null;
+    try{
+      const res=await fetch(target,{method:'GET',cache:'no-store',redirect:'follow'});
+      rawText=await res.text();
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      obj=JSON.parse(rawText);
+    }catch(_){
+      obj=await tarikJsonp(url);
+      rawText=JSON.stringify(obj);
+    }
+    if(obj && obj.ok===false)throw new Error(obj.error||'Apps Script ok:false');
+    if(obj && obj.ok===true && (obj.state===null || obj.state===undefined)){
+      setStatus('Cloud kosong','warn');
+      if(!silent)toast('Cloud masih kosong. Klik Kirim ke Cloud dulu.');
+      return true;
+    }
+    const payload=parseCloudPayload(rawText);
     if(payload && Array.isArray(payload.transactions)){
       const prevUrl=url, prevQris=S.qrisDataUrl, prevLogo=S.logoDataUrl;
       const cloudNorm=normalize(payload);
       const localTime=Date.parse(S.updatedAt||0)||0;
       const cloudTime=Date.parse(cloudNorm.updatedAt||0)||0;
-      const mergedTx=mergeList(S.transactions,cloudNorm.transactions);
-      const mergedCat=mergeList(S.catalog,cloudNorm.catalog);
-      const mergedMat=mergeList(S.materials,cloudNorm.materials);
       S=normalize({
         updatedAt:new Date(Math.max(localTime,cloudTime)).toISOString(),
         openingBalance:cloudTime>=localTime?cloudNorm.openingBalance:S.openingBalance,
-        catalog:mergedCat,
-        materials:mergedMat,
-        transactions:mergedTx,
+        catalog:mergeList(S.catalog,cloudNorm.catalog),
+        materials:mergeList(S.materials,cloudNorm.materials),
+        transactions:mergeList(S.transactions,cloudNorm.transactions),
         qrisDataUrl:cloudNorm.qrisDataUrl||prevQris,
         logoDataUrl:cloudNorm.logoDataUrl||prevLogo,
         settings:cloudTime>=localTime?cloudNorm.settings:S.settings
@@ -293,7 +319,7 @@ async function tarikCloud(silent){
       if(!silent)toast('Data berhasil ditarik & digabung dari cloud');
       return true;
     }
-    throw new Error('Respons bukan JSON state valid');
+    throw new Error('Bukan state valid: '+rawText.slice(0,90));
   }catch(e){
     setStatus('Gagal tarik','err');
     if(!silent)toast('Gagal tarik: '+e.message);
@@ -326,13 +352,40 @@ async function kirimCloud(silent){
   }
 }
 
-let pushTimer;
+let pushTimer, syncInFlight=false, lastPullAt=0, pendingPush=false;
 function save(){
   S.updatedAt=new Date().toISOString();
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   const url=getCloudUrl().trim();
-  if(url){setStatus('Menyimpan...','warn');clearTimeout(pushTimer);pushTimer=setTimeout(()=>kirimCloud(true),600)}
-  else{setStatus('Lokal','warn')}
+  if(!url){setStatus('Lokal','warn');return}
+  pendingPush=true;
+  setStatus('Menyimpan...','warn');
+  clearTimeout(pushTimer);
+  pushTimer=setTimeout(async()=>{
+    if(syncInFlight)return;
+    syncInFlight=true;
+    const ok=await kirimCloud(true);
+    syncInFlight=false;
+    if(ok)pendingPush=false;
+  },600);
+}
+
+async function autoSync(silent=true){
+  const url=getCloudUrl().trim();
+  if(!url || document.hidden || syncInFlight)return;
+  if(pendingPush){
+    syncInFlight=true;
+    const ok=await kirimCloud(true);
+    syncInFlight=false;
+    if(ok)pendingPush=false;
+    return;
+  }
+  const now=Date.now();
+  if(now-lastPullAt<15000)return;
+  lastPullAt=now;
+  syncInFlight=true;
+  await tarikCloud(silent);
+  syncInFlight=false;
 }
 
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2800)}
@@ -480,9 +533,9 @@ function matPrev(){const p=num($('#b-price')?.value),q=num($('#b-qty')?.value),e
 function vSet(){
   return `<div class="stack">
   <div class="card stack"><div class="sec-h" style="margin:0"><h2>Sinkronisasi Cloud (Google Apps Script)</h2></div>
-    <p class="sub" style="margin:0">URL Web App sudah terpasang otomatis agar semua HP & laptop terhubung.</p>
+    <p class="sub" style="margin:0">Auto-kirim & auto-tarik aktif otomatis (saat buka, pindah tab, koneksi kembali, dan tiap 60 detik).</p>
     <form data-sub="cloud" class="row"><label class="f" style="flex:3 1 260px">URL Web App Google Script<input id="s-cloud" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(getCloudUrl())}"></label><button class="btn" type="submit">Simpan URL</button></form>
-    <div class="row"><button class="btn yel" data-act="tarikCloud">Tarik dari Cloud</button><button class="btn ghost" data-act="kirimCloud">Kirim ke Cloud</button></div>
+    <div class="row"><button class="btn yel" data-act="tarikCloud">Tarik Cloud</button><button class="btn ghost" data-act="kirimCloud">Kirim Cloud</button></div>
   </div>
   <div class="grid g2" style="align-items:start">
     <div class="card stack"><div class="sec-h" style="margin:0"><h2>Logo</h2></div><div class="row" style="align-items:center"><img src="${esc(S.logoDataUrl||'./logo.png')}" alt="Logo" style="width:84px;height:84px;border-radius:16px;border:1px solid var(--line);object-fit:cover;background:#fff" onerror="this.style.opacity='.25'"><div class="stack" style="gap:8px"><label class="btn ghost sm" style="cursor:pointer">Ganti logo<input type="file" accept="image/*" data-chg="logoFile" hidden></label><button class="btn ghost sm" data-act="logoReset">Kembalikan logo awal</button></div></div></div>
@@ -495,7 +548,7 @@ function vSet(){
 function fileToDataUrl(file,max,q,type){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL(type,q))};im.src=r.result};r.readAsDataURL(file)})}
 
 const A={
-  tarikCloud(){tarikCloud(false)},kirimCloud(){kirimCloud(false)},
+  tarikCloud(){lastPullAt=0;tarikCloud(false)},kirimCloud(){kirimCloud(false)},
   xlsx(){const ws=XLSX.utils.json_to_sheet(exportRows()),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Transaksi');const out=XLSX.write(wb,{type:'array',bookType:'xlsx'});downloadBlob('Keuangan kreatik.co '+stamp()+'.xlsx',new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))},
   csv(){const r=exportRows(),h=['Tanggal','Akun','Jenis','Keterangan','Jumlah'],q=v=>'"'+String(v).replace(/"/g,'""')+'"';const csv=[h.join(',')].concat(r.map(o=>h.map(k=>q(o[k])).join(','))).join('\n');downloadBlob('Keuangan kreatik.co '+stamp()+'.csv',new Blob([csv],{type:'text/csv;charset=utf-8;'}))},
   addCat(){const c=S.catalog.find(x=>x.id===$('#n-pick').value);if(!c){toast('Pilih produk dulu');return}const q=Math.max(1,Math.round(num($('#n-qty').value)||1)),ex=N.items.find(i=>i.cid===c.id);ex?ex.qty+=q:N.items.push({cid:c.id,name:c.name,price:c.price,hpp:c.hpp,qty:q});N.savedId=null;render()},
@@ -531,7 +584,7 @@ document.addEventListener('input',e=>{const el=e.target.closest('[data-inp]');if
 document.addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.inp==='cust'&&route==='nota'){render()}});
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-sub]');if(!f)return;e.preventDefault();SUB[f.dataset.sub]()});
 const SUB={
-  cloud(){const u=$('#s-cloud').value.trim()||DEFAULT_CLOUD_URL;S.settings.cloudUrl=u;localStorage.setItem(CLOUD_KEY,u);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}toast('URL Cloud disimpan. Menarik data...');tarikCloud(false)},
+  cloud(){const u=$('#s-cloud').value.trim()||DEFAULT_CLOUD_URL;S.settings.cloudUrl=u;localStorage.setItem(CLOUD_KEY,u);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}lastPullAt=0;toast('URL Cloud disimpan. Menarik data...');tarikCloud(false)},
   tx(){const now=new Date().toISOString(),o={date:$('#k-date').value,type:$('#k-type').value,account:$('#k-acc').value,desc:$('#k-desc').value.trim(),amount:Math.round(num($('#k-amt').value))};if(!o.date||!o.desc||o.amount<=0){toast('Lengkapi tanggal, keterangan, dan jumlah');return}if(K.id){Object.assign(S.transactions.find(t=>t.id===K.id),o,{updatedAt:now});K.id=null;toast('Transaksi diubah')}else{S.transactions.push(Object.assign({id:uid('t'),year:+o.date.slice(0,4),deleted:false,updatedAt:now},o));toast('Transaksi dicatat')}save();render()},
   cat(){const o={name:$('#c-name').value.trim(),category:$('#c-cat').value.trim()||'Cetak',hpp:num($('#c-hpp').value),price:num($('#c-price').value)};if(C.id)Object.assign(S.catalog.find(c=>c.id===C.id),o);else S.catalog.push(Object.assign({id:uid('c')},o));C.id=null;save();render();toast('Katalog disimpan')},
   mat(){const o={name:$('#b-name').value.trim(),unit:$('#b-unit').value.trim()||'Lembar',packPrice:num($('#b-price').value),packQty:num($('#b-qty').value)};if(M.id)Object.assign(S.materials.find(m=>m.id===M.id),o);else S.materials.push(Object.assign({id:uid('m')},o));M.id=null;save();render();toast('Bahan disimpan')},
@@ -540,7 +593,15 @@ const SUB={
 };
 
 load();render();
-tarikCloud(true);
+if(getCloudUrl()){
+  autoSync(true);
+  setInterval(()=>autoSync(true),60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSync(true)});
+  window.addEventListener('focus',()=>autoSync(true));
+  window.addEventListener('online',()=>autoSync(true));
+}else{
+  setStatus('Lokal','warn');
+}
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 })();
 </script>
