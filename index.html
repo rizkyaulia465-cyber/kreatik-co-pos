@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kreatik.co — POS & Keuangan</title>
 <meta name="theme-color" content="#260c63">
-<meta name="description" content="Dashboard, nota POS, katalog produk, master bahan, dan keuangan kreatik.co.">
+<meta name="description" content="Dashboard, nota POS, katalog produk, master bahan, dan keuangan kreatik.co tersinkron cloud.">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./logo.png">
 <link rel="apple-touch-icon" href="./logo.png">
@@ -85,8 +85,11 @@ header.top::after{
   display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;
   padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.14);
   backdrop-filter:blur(6px);color:#fff;white-space:nowrap;border:1px solid rgba(255,255,255,.14);
+  cursor:pointer;
 }
 .chip i{width:8px;height:8px;border-radius:50%;background:#43e0a0;box-shadow:0 0 0 3px rgba(67,224,160,.25)}
+.chip.warn i{background:#ffc04d;box-shadow:0 0 0 3px rgba(255,192,77,.25)}
+.chip.err i{background:#ff6f87;box-shadow:0 0 0 3px rgba(255,111,135,.25)}
 
 /* NAV TABS */
 nav.tabs{
@@ -257,14 +260,14 @@ svg.ch text{fill:var(--muted);font-size:11px;font-family:var(--f-body)}
     <div class="logo-box" id="logoWrap"><img id="logo" alt="Logo kreatik.co" src="./logo.png" onerror="this.style.display='none';this.parentElement.textContent='K'"></div>
     <div><h1>kreatik<b>.</b>co</h1><p>POS, nota pembelian & keuangan</p></div>
     <div class="sp"></div>
-    <span class="chip" id="status"><i></i><span>Siap</span></span>
+    <button class="chip" id="status" data-act="tarikCloud" title="Klik untuk tarik data terbaru dari cloud"><i></i><span>Siap</span></button>
   </div>
 </header>
 <nav class="tabs" aria-label="Menu utama"><div class="wrap" id="tabs"></div></nav>
 <main class="wrap" id="view" aria-live="polite"></main>
 <div id="toast" role="status"></div>
 
-<script type="application/json" id="seed">{"updatedAt":"2026-12-19T23:47:40.133Z","openingBalance":{"BCA":383371,"Cash":22000},"catalog":[{"id":"c_1796993204393","name":"Stiker Glossy A4","category":"Cetak","hpp":4649,"price":8000},{"id":"c_1796993879678","name":"Print Hitam Putih","category":"Cetak","hpp":283,"price":500},{"id":"c_1796993923223","name":"Print Warna Dokumen","category":"Cetak","hpp":482,"price":800},{"id":"c_1796993984714","name":"Kartu nama 1 box (100pcs)","category":"Cetak","hpp":16000,"price":24000},{"id":"c_1796996117021","name":"1/2 Folio, 1 ply Nota","category":"Cetak","hpp":8500,"price":13000},{"id":"c_1796996734855","name":"1/2 Folio, 2 ply Nota","category":"Cetak","hpp":12000,"price":16000},{"id":"c_1796996826280","name":"1/2 Folio, 3 ply Nota","category":"Cetak","hpp":15500,"price":18000},{"id":"c_1796996950388","name":"A4, 1 ply Nota","category":"Cetak","hpp":8040,"price":18000},{"id":"c_1796997035239","name":"A4, 2 ply Nota","category":"Cetak","hpp":13000,"price":25000},{"id":"c_1796997057683","name":"A4, 3 ply Nota","category":"Cetak","hpp":16500,"price":28000},{"id":"c_1796997182603","name":"1/4 folio, 1 ply Nota","category":"Cetak","hpp":5500,"price":7200},{"id":"c_1796997207105","name":"1/4 folio, 2 ply Nota","category":"Cetak","hpp":9000,"price":13000},{"id":"c_1796997231601","name":"1/4 folio, 3 ply Nota","category":"Cetak","hpp":12500,"price":18000},{"id":"c_1796997332661","name":"Folio, 1 ply Nota","category":"Cetak","hpp":9500,"price":18000},{"id":"c_1796997348318","name":"Folio, 2 ply Nota","category":"Cetak","hpp":13000,"price":21000},{"id":"c_1796997369315","name":"Folio, 3 ply Nota","category":"Cetak","hpp":16500,"price":26000},{"id":"c_1796997446261","name":"1/3 folio, 1 ply Nota","category":"Cetak","hpp":5500,"price":6000},{"id":"c_1796997474156","name":"1/3 folio, 2 ply Nota","category":"Cetak","hpp":9000,"price":10800},{"id":"c_1796997500264","name":"1/3 folio, 3 ply Nota","category":"Cetak","hpp":12500,"price":18000},{"id":"c_1796997755130","name":"Stiker Vinyl Transparant","category":"Cetak","hpp":5900,"price":12000},{"id":"c_1796997869681","name":"Undangan Cetak (Free Plastik + Label Stiker)","category":"Cetak","hpp":800,"price":1500},{"id":"c_1797040832636","name":"Stiker Label Nama Buku (1 pack : 20 pcs)","category":"Cetak","hpp":7650,"price":18000}],"materials":[{"id":"m3","name":"Briefcard 150 gsm","unit":"lembar","packPrice":30000,"packQty":100},{"id":"m_1796986374348","name":"HVS Paperone 75grm A4","unit":"Lembar","packPrice":40800,"packQty":500},{"id":"m_1796988877179","name":"Artpaper 240gsm SUN A4","unit":"Lembar","packPrice":20000,"packQty":20},{"id":"m_1796988915074","name":"Glossy A4 240gsm SUN","unit":"Lembar","packPrice":21000,"packQty":20},{"id":"m_1796989389700","name":"Stiker Glossy Ultra Thin 90gr SUN","unit":"Lembar","packPrice":33000,"packQty":20},{"id":"m_1796989545524","name":"Foto Glossy 120gr SUN","unit":"Lembar","packPrice":10000,"packQty":20},{"id":"m_1796989823881","name":"Stiker Vinyl Transparan A4 GKTech","unit":"Lembar","packPrice":29000,"packQty":10},{"id":"m_1796990019541","name":"NCR","unit":"Lembar","packPrice":70000,"packQty":500}],"transactions":[{"id":"t_1797025920785","year":2026,"date":"2026-12-12","type":"out","account":"BCA","desc":"Stiker + pisau cutter circle SUN","amount":77000,"updatedAt":"2026-12-12","deleted":false},{"id":"t_1797156758309","year":2026,"date":"2026-12-13","type":"in","account":"BCA","desc":"POS (QRIS) - Iyung","amount":24000,"updatedAt":"2026-12-13","deleted":false},{"id":"t_1797157051946","year":2026,"date":"2026-12-13","type":"in","account":"Cash","desc":"POS (Cash) - Kenaz","amount":42000,"updatedAt":"2026-12-13","deleted":false},{"id":"t_1797162236400","year":2026,"date":"2026-12-13","type":"out","account":"Cash","desc":"Ongkir kasih suami","amount":20000,"updatedAt":"2026-12-13T11:43:56.392Z","deleted":false},{"id":"t_1797161889307","year":2026,"date":"2026-12-13","type":"in","account":"BCA","desc":"POS (BCA) - kiki","amount":18000,"updatedAt":"2026-12-13T11:45:36.055Z","deleted":true},{"id":"t_1797165116306","year":2026,"date":"2026-12-13","type":"in","account":"BCA","desc":"POS (BCA) - kiki","amount":16000,"updatedAt":"2026-12-13T12:46:29.625Z","deleted":true},{"id":"t_1797165686918","year":2026,"date":"2026-12-13","type":"in","account":"BCA","desc":"POS (BCA) - kiki","amount":42000,"updatedAt":"2026-12-13T12:49:16.035Z","deleted":true},{"id":"t_1797206636557","year":2026,"date":"2026-12-14","type":"in","account":"BCA","desc":"POS (BCA) - kiki","amount":24000,"updatedAt":"2026-12-14T00:14:16.913Z","deleted":true},{"id":"t_1797296083137","year":2026,"date":"2026-12-15","type":"out","account":"BCA","desc":"Art Paper 240gsm Sun 5 pack","amount":100820,"updatedAt":"2026-12-15T00:54:43.133Z","deleted":false},{"id":"t_1797301250563","year":2026,"date":"2026-12-15","type":"out","account":"BCA","desc":"momoyo","amount":31000,"updatedAt":"2026-12-15T02:20:50.559Z","deleted":false},{"id":"t_1797383862443","year":2026,"date":"2026-12-15","type":"out","account":"BCA","desc":"Bakso","amount":70000,"updatedAt":"2026-12-16T01:17:42.439Z","deleted":false},{"id":"t_1797394418231","year":2026,"date":"2026-12-16","type":"out","account":"BCA","desc":"Pisang keju","amount":25000,"updatedAt":"2026-12-16T04:13:38.228Z","deleted":false},{"id":"t_1797466065344","year":2026,"date":"2026-12-17","type":"out","account":"BCA","desc":"tf mandiri suami","amount":102500,"updatedAt":"2026-12-17T00:07:45.339Z","deleted":false},{"id":"t_1797466077768","year":2026,"date":"2026-12-17","type":"in","account":"Cash","desc":"cash dsri suami","amount":100000,"updatedAt":"2026-12-17T00:07:57.768Z","deleted":false},{"id":"t_1797478542033","year":2026,"date":"2026-12-17","type":"in","account":"BCA","desc":"POS (BCA) - Binarmotion","amount":30000,"updatedAt":"2026-12-17T03:35:42.033Z","deleted":false},{"id":"t_1797572067118","year":2026,"date":"2026-12-18","type":"out","account":"BCA","desc":"Cookies","amount":25000,"updatedAt":"2026-12-18T05:34:27.114Z","deleted":false},{"id":"t_1797650830458","year":2026,"date":"2026-12-19","type":"out","account":"Cash","desc":"Jajan","amount":50000,"updatedAt":"2026-12-19T03:27:26.770Z","deleted":false},{"id":"t_1797723600849","year":2026,"date":"2026-12-20","type":"out","account":"Cash","desc":"jajan", "amount":39000,"updatedAt":"2026-12-19T23:40:00.843Z","deleted":false}],"qrisDataUrl":"./qris.jpeg","logoDataUrl":"./logo.png"}</script>
+<script type="application/json" id="seed">{"updatedAt":"2026-12-19T23:47:40.133Z","openingBalance":{"BCA":383371,"Cash":22000},"catalog":[{"id":"c_1796993204393","name":"Stiker Glossy A4","category":"Cetak","hpp":4649,"price":8000},{"id":"c_1796993879678","name":"Print Hitam Putih","category":"Cetak","hpp":283,"price":500},{"id":"c_1796993923223","name":"Print Warna Dokumen","category":"Cetak","hpp":482,"price":800},{"id":"c_1796993984714","name":"Kartu nama 1 box (100pcs)","category":"Cetak","hpp":16000,"price":24000},{"id":"c_1796996117021","name":"1/2 Folio, 1 ply Nota","category":"Cetak","hpp":8500,"price":13000},{"id":"c_1796996734855","name":"1/2 Folio, 2 ply Nota","category":"Cetak","hpp":12000,"price":16000},{"id":"c_1796996826280","name":"1/2 Folio, 3 ply Nota","category":"Cetak","hpp":15500,"price":18000},{"id":"c_1796996950388","name":"A4, 1 ply Nota","category":"Cetak","hpp":8040,"price":18000},{"id":"c_1796997035239","name":"A4, 2 ply Nota","category":"Cetak","hpp":13000,"price":25000},{"id":"c_1796997057683","name":"A4, 3 ply Nota","category":"Cetak","hpp":16500,"price":28000},{"id":"c_1796997182603","name":"1/4 folio, 1 ply Nota","category":"Cetak","hpp":5500,"price":7200},{"id":"c_1796997207105","name":"1/4 folio, 2 ply Nota","category":"Cetak","hpp":9000,"price":13000},{"id":"c_1796997231601","name":"1/4 folio, 3 ply Nota","category":"Cetak","hpp":12500,"price":18000},{"id":"c_1796997332661","name":"Folio, 1 ply Nota","category":"Cetak","hpp":9500,"price":18000},{"id":"c_1796997348318","name":"Folio, 2 ply Nota","category":"Cetak","hpp":13000,"price":21000},{"id":"c_1796997369315","name":"Folio, 3 ply Nota","category":"Cetak","hpp":16500,"price":26000},{"id":"c_1796997446261","name":"1/3 folio, 1 ply Nota","category":"Cetak","hpp":5500,"price":6000},{"id":"c_1796997474156","name":"1/3 folio, 2 ply Nota","category":"Cetak","hpp":9000,"price":10800},{"id":"c_1796997500264","name":"1/3 folio, 3 ply Nota","category":"Cetak","hpp":12500,"price":18000},{"id":"c_1796997755130","name":"Stiker Vinyl Transparant","category":"Cetak","hpp":5900,"price":12000},{"id":"c_1796997869681","name":"Undangan Cetak (Free Plastik + Label Stiker)","category":"Cetak","hpp":800,"price":1500},{"id":"c_1797040832636","name":"Stiker Label Nama Buku (1 pack : 20 pcs)","category":"Cetak","hpp":7650,"price":18000}],"materials":[{"id":"m3","name":"Briefcard 150 gsm","unit":"lembar","packPrice":30000,"packQty":100},{"id":"m_1796986374348","name":"HVS Paperone 75grm A4","unit":"Lembar","packPrice":40800,"packQty":500},{"id":"m_1796988877179","name":"Artpaper 240gsm SUN A4","unit":"Lembar","packPrice":20000,"packQty":20},{"id":"m_1796988915074","name":"Glossy A4 240gsm SUN","unit":"Lembar","packPrice":21000,"packQty":20},{"id":"m_1796989389700","name":"Stiker Glossy Ultra Thin 90gr SUN","unit":"Lembar","packPrice":33000,"packQty":20},{"id":"m_1796989545524","name":"Foto Glossy 120gr SUN","unit":"Lembar","packPrice":10000,"packQty":20},{"id":"m_1796989823881","name":"Stiker Vinyl Transparan A4 GKTech","unit":"Lembar","packPrice":29000,"packQty":10},{"id":"m_1796990019541","name":"NCR","unit":"Lembar","packPrice":70000,"packQty":500}],"transactions":[{"id":"t_1797025920785","year":2026,"date":"2026-12-12","type":"out","account":"BCA","desc":"Stiker + pisau cutter circle SUN","amount":77000,"updatedAt":"2026-12-12","deleted":false},{"id":"t_1797156758309","year":2026,"date":"2026-12-13","type":"in","account":"BCA","desc":"POS (QRIS) - Iyung","amount":24000,"updatedAt":"2026-12-13","deleted":false},{"id":"t_1797157051946","year":2026,"date":"2026-12-13","type":"in","account":"Cash","desc":"POS (Cash) - Kenaz","amount":42000,"updatedAt":"2026-12-13","deleted":false},{"id":"t_1797162236400","year":2026,"date":"2026-12-13","type":"out","account":"Cash","desc":"Ongkir kasih suami","amount":20000,"updatedAt":"2026-12-13T11:43:56.392Z","deleted":false},{"id":"t_1797161889307","year":2026,"date":"2026-12-13","type":"in","account":"BCA","desc":"POS (BCA) - kiki","amount":18000,"updatedAt":"2026-12-13T11:45:36.055Z","deleted":true},{"id":"t_1797165116306","year":2026,"date":"2026-12-13","type":"in","account":"BCA","desc":"POS (BCA) - kiki","amount":16000,"updatedAt":"2026-12-13T12:46:29.625Z","deleted":true},{"id":"t_1797165686918","year":2026,"date":"2026-12-13","type":"in","account":"BCA","desc":"POS (BCA) - kiki","amount":42000,"updatedAt":"2026-12-13T12:49:16.035Z","deleted":true},{"id":"t_1797206636557","year":2026,"date":"2026-12-14","type":"in","account":"BCA","desc":"POS (BCA) - kiki","amount":24000,"updatedAt":"2026-12-14T00:14:16.913Z","deleted":true},{"id":"t_1797296083137","year":2026,"date":"2026-12-15","type":"out","account":"BCA","desc":"Art Paper 240gsm Sun 5 pack","amount":100820,"updatedAt":"2026-12-15T00:54:43.133Z","deleted":false},{"id":"t_1797301250563","year":2026,"date":"2026-12-15","type":"out","account":"BCA","desc":"momoyo","amount":31000,"updatedAt":"2026-12-15T02:20:50.559Z","deleted":false},{"id":"t_1797383862443","year":2026,"date":"2026-12-15","type":"out","account":"BCA","desc":"Bakso","amount":70000,"updatedAt":"2026-12-16T01:17:42.439Z","deleted":false},{"id":"t_1797394418231","year":2026,"date":"2026-12-16","type":"out","account":"BCA","desc":"Pisang keju","amount":25000,"updatedAt":"2026-12-16T04:13:38.228Z","deleted":false},{"id":"t_1797466065344","year":2026,"date":"2026-12-17","type":"out","account":"BCA","desc":"tf mandiri suami","amount":102500,"updatedAt":"2026-12-17T00:07:45.339Z","deleted":false},{"id":"t_1797466077768","year":2026,"date":"2026-12-17","type":"in","account":"Cash","desc":"cash dsri suami","amount":100000,"updatedAt":"2026-12-17T00:07:57.768Z","deleted":false},{"id":"t_1797478542033","year":2026,"date":"2026-12-17","type":"in","account":"BCA","desc":"POS (BCA) - Binarmotion","amount":30000,"updatedAt":"2026-12-17T03:35:42.033Z","deleted":false},{"id":"t_1797572067118","year":2026,"date":"2026-12-18","type":"out","account":"BCA","desc":"Cookies","amount":25000,"updatedAt":"2026-12-18T05:34:27.114Z","deleted":false},{"id":"t_1797650830458","year":2026,"date":"2026-12-19","type":"out","account":"Cash","desc":"Jajan","amount":50000,"updatedAt":"2026-12-19T03:27:26.770Z","deleted":false},{"id":"t_1797723600849","year":2026,"date":"2026-12-20","type":"out","account":"Cash","desc":"jajan","amount":39000,"updatedAt":"2026-12-19T23:40:00.843Z","deleted":false}],"qrisDataUrl":"./qris.jpeg","logoDataUrl":"./logo.png","settings":{"storeName":"kreatik.co","bankInfo":"","footer":"Terima kasih sudah berbelanja di kreatik.co","cloudUrl":""}}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -272,22 +275,28 @@ svg.ch text{fill:var(--muted);font-size:11px;font-family:var(--f-body)}
 "use strict";
 const SEED=JSON.parse(document.getElementById('seed').textContent);
 const KEY='kreatik-co-state-v1';
+const CLOUD_KEY='kreatik-co-cloud-url';
 const $=s=>document.querySelector(s);
 const MON=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const MONF=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-const rp=n=>(n<0?'-':'')+'Rp '+Math.abs(Math.round(n||0)).toLocaleString('id-ID');
+const rp=n=>(n<0?'-':'')+'Rp\u00a0'+Math.abs(Math.round(n||0)).toLocaleString('id-ID');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Date().toLocaleDateString('sv-SE');
 const uid=p=>p+'_'+Date.now()+Math.floor(Math.random()*1000);
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const short=n=>{const a=Math.abs(n);return a>=1e6?(n/1e6).toFixed(a>=1e7?0:1).replace('.0','')+' jt':a>=1e3?Math.round(n/1e3)+' rb':String(Math.round(n))};
 
-const DEF_SET={storeName:'kreatik.co',bankInfo:'',footer:'Terima kasih sudah berbelanja di kreatik.co'};
+const DEF_SET={storeName:'kreatik.co',bankInfo:'',footer:'Terima kasih sudah berbelanja di kreatik.co',cloudUrl:''};
 let S;
+function getCloudUrl(){
+  return (S && S.settings && S.settings.cloudUrl) || localStorage.getItem(CLOUD_KEY) || '';
+}
 function load(){
   let raw=null;
   try{raw=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   S=normalize(raw||JSON.parse(JSON.stringify(SEED)));
+  const savedUrl=localStorage.getItem(CLOUD_KEY);
+  if(savedUrl && !S.settings.cloudUrl) S.settings.cloudUrl=savedUrl;
 }
 function normalize(o){
   o.openingBalance=Object.assign({BCA:0,Cash:0},o.openingBalance||{});
@@ -299,14 +308,88 @@ function normalize(o){
   o.settings=Object.assign({},DEF_SET,o.settings||{});
   return o;
 }
-let saveOK=true;
+function setStatus(t,cls){
+  const el=$('#status');
+  if(!el)return;
+  el.className='chip'+(cls?' '+cls:'');
+  const sp=el.querySelector('span');
+  if(sp)sp.textContent=t;
+}
+
+/* CLOUD SYNC (Google Apps Script) */
+async function tarikCloud(silent){
+  const url=getCloudUrl().trim();
+  if(!url){
+    if(!silent)toast('Isi URL Google Apps Script di Pengaturan dulu');
+    setStatus('Lokal','warn');
+    return false;
+  }
+  setStatus('Menarik...','warn');
+  try{
+    const res=await fetch(url+(url.includes('?')?'&':'?')+'t='+Date.now(),{method:'GET',cache:'no-store'});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    const payload=data && data.state ? data.state : data;
+    if(payload && Array.isArray(payload.transactions)){
+      const prevUrl=url;
+      S=normalize(payload);
+      S.settings.cloudUrl=prevUrl;
+      localStorage.setItem(CLOUD_KEY,prevUrl);
+      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+      setStatus('Tersinkron');
+      render();
+      if(!silent)toast('Data berhasil ditarik dari cloud');
+      return true;
+    }else{
+      throw new Error('Format JSON tidak sesuai');
+    }
+  }catch(e){
+    setStatus('Gagal tarik','err');
+    if(!silent)toast('Gagal tarik cloud: '+e.message);
+    return false;
+  }
+}
+
+async function kirimCloud(silent){
+  const url=getCloudUrl().trim();
+  if(!url){
+    if(!silent)toast('Isi URL Google Apps Script di Pengaturan dulu');
+    setStatus('Lokal','warn');
+    return false;
+  }
+  setStatus('Mengirim...','warn');
+  try{
+    const res=await fetch(url,{
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify(S)
+    });
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    setStatus('Tersinkron');
+    if(!silent)toast('Data berhasil dikirim ke cloud');
+    return true;
+  }catch(e){
+    setStatus('Gagal kirim','err');
+    if(!silent)toast('Gagal kirim cloud: '+e.message);
+    return false;
+  }
+}
+
+let pushTimer;
 function save(){
   S.updatedAt=new Date().toISOString();
-  try{localStorage.setItem(KEY,JSON.stringify(S));saveOK=true}catch(e){saveOK=false}
-  setStatus(saveOK?'Tersimpan':'Gagal simpan lokal');
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  const url=getCloudUrl().trim();
+  if(url){
+    setStatus('Menyimpan...','warn');
+    clearTimeout(pushTimer);
+    pushTimer=setTimeout(()=>kirimCloud(true),600);
+  }else{
+    setStatus('Lokal','warn');
+  }
 }
-function setStatus(t){const el=$('#status span');if(el)el.textContent=t}
-let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
+
+let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2800)}
 function ask(msg,okLabel){return new Promise(res=>{
   const d=document.createElement('div');d.className='modal';
   d.innerHTML=`<div class="card stack" role="dialog" aria-modal="true"><div>${esc(msg)}</div><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-v="0">Batal</button><button class="btn" data-v="1">${esc(okLabel||'Ya, lanjut')}</button></div></div>`;
@@ -383,7 +466,7 @@ function vDash(){
   </div>
   <div class="card">
     <div class="sec-h"><h2>Ringkasan Transaksi</h2>
-      <div class="row"><button class="btn ghost sm" data-act="xlsx">Ekspor Excel</button><button class="btn ghost sm" data-act="csv">CSV</button></div>
+      <div class="row"><button class="btn ghost sm" data-act="tarikCloud">Tarik Cloud</button><button class="btn ghost sm" data-act="xlsx">Ekspor Excel</button><button class="btn ghost sm" data-act="csv">CSV</button></div>
     </div>
     <div class="row" style="margin-bottom:16px">
       <label class="f">Bulan<select data-chg="dfilter" data-k="m">${opts([['all','Semua bulan'],...MONF.map((m,i)=>[String(i+1).padStart(2,'0'),m])],F.m)}</select></label>
@@ -564,7 +647,20 @@ function matPrev(){
 
 /* PENGATURAN */
 function vSet(){
-  return `<div class="stack"><div class="grid g2" style="align-items:start">
+  return `<div class="stack">
+  <div class="card stack">
+    <div class="sec-h" style="margin:0"><h2>Sinkronisasi Cloud (Google Apps Script)</h2></div>
+    <p class="sub" style="margin:0">Tempel URL Web App Google Apps Script kamu di bawah agar semua HP & laptop terhubung otomatis. Setiap perubahan akan langsung dikirim ke cloud.</p>
+    <form data-sub="cloud" class="row">
+      <label class="f" style="flex:3 1 260px">URL Web App Google Script<input id="s-cloud" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(getCloudUrl())}"></label>
+      <button class="btn" type="submit">Simpan URL</button>
+    </form>
+    <div class="row">
+      <button class="btn yel" data-act="tarikCloud">Tarik dari Cloud</button>
+      <button class="btn ghost" data-act="kirimCloud">Kirim ke Cloud</button>
+    </div>
+  </div>
+  <div class="grid g2" style="align-items:start">
   <div class="card stack"><div class="sec-h" style="margin:0"><h2>Logo</h2></div>
     <div class="row" style="align-items:center"><img src="${esc(S.logoDataUrl||'./logo.png')}" alt="Logo" style="width:84px;height:84px;border-radius:16px;border:1px solid var(--line);object-fit:cover;background:#fff" onerror="this.style.opacity='.25'">
     <div class="stack" style="gap:8px"><label class="btn ghost sm" style="cursor:pointer">Ganti logo<input type="file" accept="image/*" data-chg="logoFile" hidden></label><button class="btn ghost sm" data-act="logoReset">Kembalikan logo awal</button></div></div>
@@ -583,7 +679,7 @@ function vSet(){
     <label class="f">Cash<input id="o-cash" type="number" inputmode="numeric" value="${S.openingBalance.Cash}"></label>
     <button class="btn" type="submit">Simpan Saldo Awal</button></form></div>
   <div class="card stack"><div class="sec-h" style="margin:0"><h2>Cadangan Data</h2></div>
-    <p class="sub" style="margin:0">Data tersimpan di browser perangkat ini. Unduh cadangan secara berkala, lalu impor di perangkat lain untuk memindahkan data.</p>
+    <p class="sub" style="margin:0">Unduh cadangan JSON secara berkala, atau impor untuk memindahkan data manual.</p>
     <div class="row"><button class="btn" data-act="backup">Unduh JSON</button><button class="btn ghost" data-act="copyJson">Salin JSON</button>
     <label class="btn ghost" style="cursor:pointer">Impor JSON<input type="file" accept=".json,application/json" data-chg="importFile" hidden></label>
     <button class="btn danger" data-act="reset">Kembali ke data awal</button></div></div></div>`;
@@ -595,6 +691,8 @@ function fileToDataUrl(file,max,q,type){return new Promise((res,rej)=>{
 
 /* EVENTS */
 const A={
+  tarikCloud(){tarikCloud(false)},
+  kirimCloud(){kirimCloud(false)},
   xlsx(){
     const ws=XLSX.utils.json_to_sheet(exportRows()),wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,ws,'Transaksi');
@@ -639,7 +737,7 @@ const A={
   qrisDel(){S.qrisDataUrl='';save();render()},
   backup(){downloadBlob('kreatik-co-state '+stamp()+'.json', new Blob([JSON.stringify(S,null,2)],{type:'application/json'}))},
   async copyJson(){try{await navigator.clipboard.writeText(JSON.stringify(S));toast('JSON disalin')}catch(e){toast('Salin gagal, gunakan Unduh JSON')}},
-  async reset(){if(await ask('Semua perubahan di perangkat ini diganti dengan data awal. Lanjutkan?','Ya, reset')){S=normalize(JSON.parse(JSON.stringify(SEED)));save();render()}}
+  async reset(){if(await ask('Semua perubahan di perangkat ini diganti dengan data awal. Lanjutkan?','Ya, reset')){const url=getCloudUrl();S=normalize(JSON.parse(JSON.stringify(SEED)));S.settings.cloudUrl=url;save();render()}}
 };
 const CH={
   dfilter(el){F[el.dataset.k]=el.value;render()},
@@ -651,7 +749,7 @@ const CH={
     const f=el.files[0];if(!f)return;
     try{
       const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.transactions))throw 0;
-      if(await ask(`Impor ${o.transactions.length} transaksi dan ${(o.catalog||[]).length} produk? Data di perangkat ini akan diganti.`,'Impor')){S=normalize(o);save();render();toast('Data diimpor')}
+      if(await ask(`Impor ${o.transactions.length} transaksi dan ${(o.catalog||[]).length} produk? Data di perangkat ini akan diganti.`,'Impor')){const url=getCloudUrl();S=normalize(o);if(!S.settings.cloudUrl)S.settings.cloudUrl=url;save();render();toast('Data diimpor')}
     }catch(e){toast('File bukan cadangan kreatik.co yang valid')}
   }
 };
@@ -666,6 +764,14 @@ document.addEventListener('input',e=>{const el=e.target.closest('[data-inp]');if
 document.addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.inp==='cust'&&route==='nota'){render()}});
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-sub]');if(!f)return;e.preventDefault();SUB[f.dataset.sub]()});
 const SUB={
+  cloud(){
+    const u=$('#s-cloud').value.trim();
+    S.settings.cloudUrl=u;
+    localStorage.setItem(CLOUD_KEY,u);
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+    if(u){toast('URL Cloud disimpan. Menarik data...');tarikCloud(false)}
+    else{setStatus('Lokal','warn');toast('URL Cloud dikosongkan')}
+  },
   tx(){
     const now=new Date().toISOString(),o={date:$('#k-date').value,type:$('#k-type').value,account:$('#k-acc').value,desc:$('#k-desc').value.trim(),amount:Math.round(num($('#k-amt').value))};
     if(!o.date||!o.desc||o.amount<=0){toast('Lengkapi tanggal, keterangan, dan jumlah');return}
@@ -683,11 +789,13 @@ const SUB={
     if(M.id)Object.assign(S.materials.find(m=>m.id===M.id),o);else S.materials.push(Object.assign({id:uid('m')},o));
     M.id=null;save();render();toast('Bahan disimpan');
   },
-  set(){S.settings={storeName:$('#s-name').value.trim()||'kreatik.co',bankInfo:$('#s-bank').value.trim(),footer:$('#s-foot').value.trim()};save();toast('Identitas nota disimpan')},
+  set(){S.settings=Object.assign({},S.settings,{storeName:$('#s-name').value.trim()||'kreatik.co',bankInfo:$('#s-bank').value.trim(),footer:$('#s-foot').value.trim()});save();toast('Identitas nota disimpan')},
   open(){S.openingBalance={BCA:Math.round(num($('#o-bca').value)),Cash:Math.round(num($('#o-cash').value))};save();toast('Saldo awal disimpan')}
 };
 
-load();setStatus('Siap');render();
+load();
+render();
+if(getCloudUrl()){tarikCloud(true)}else{setStatus('Lokal','warn')}
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 })();
 </script>
